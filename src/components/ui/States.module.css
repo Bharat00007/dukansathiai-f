@@ -1,0 +1,33 @@
+.box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+  padding: 40px 24px; border-radius: 18px; background: var(--white); border: 2px solid var(--border); color: var(--muted); font-size: 17px;
+}
+.compact { padding: 20px 16px; border-radius: 14px; font-size: 16px; }
+.spinner {
+  width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--blue-border); border-top-color: var(--blue-deep);
+  animation: spin .8s linear infinite;
+}
+.empty { border-style: dashed; }
+.title { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--text); }
+.text { max-width: 520px; line-height: 1.45; }
+.error { border-color: var(--red-border); background: var(--red-light); color: var(--red-dark); }
+.error .title { color: var(--red-dark); }
+.retry {
+  min-height: 44px; padding: 0 20px; border-radius: 12px; border: 2px solid var(--red-border); background: var(--white);
+  color: var(--red); font-weight: 700; cursor: pointer;
+}
+.banner {
+  padding: 12px 16px; border-radius: 12px; background: var(--red-light); border: 1px solid var(--red-border);
+  color: var(--red-dark); font-size: 16px; font-weight: 600;
+}
+
+.skeletonBox { align-items: stretch; text-align: left; gap: 14px; border-style: solid; }
+.skeleton { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.bone {
+  display: block; height: 16px; border-radius: 8px;
+  background: linear-gradient(90deg, var(--border-row) 0%, #fbf6ee 50%, var(--border-row) 100%);
+  background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite;
+}
+.loadingText { font-size: 15px; color: var(--muted); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (max-width: 599px) { .box { padding: 28px 16px; } }

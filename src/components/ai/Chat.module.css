@@ -1,0 +1,54 @@
+/* Shared AI Sathi conversation styles (from the design's .msg-u / .ai-row / .card / .btn / .pill rules). */
+.userMsg {
+  align-self: flex-end; max-width: 72%; background: var(--blue-deep); color: var(--white); padding: 12px 18px;
+  border-radius: 18px 18px 4px 18px; font-size: 17px; line-height: 1.45;
+}
+.aiRow { display: flex; gap: 12px; align-items: flex-start; }
+.aiAvatar {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--blue); color: var(--white);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.aiBody { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; font-size: 17px; line-height: 1.5; }
+.card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+.btn {
+  min-height: 48px; padding: 0 18px; border-radius: 12px; font-size: 16px; font-weight: 700; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+}
+.primary, .primary:hover { background: var(--blue-deep); color: var(--white); }
+.orange, .orange:hover { background: var(--orange); color: var(--text); }
+.secondary, .secondary:hover { background: var(--white); color: var(--blue-deep); border: 2px solid var(--blue-border); }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 8px; font-size: 14px;
+  font-weight: 700; white-space: nowrap;
+}
+.ok { background: var(--green-light); color: var(--green); }
+.wait { background: var(--orange-light); color: var(--orange-text); }
+.bad { background: var(--red-light); color: var(--red); }
+.info { background: var(--blue-light); color: var(--blue-deep); }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th { text-align: left; padding: 9px 10px; background: var(--cream); color: var(--muted); font-weight: 600; }
+.table td { padding: 9px 10px; border-top: 1px solid var(--border-row); }
+.spinner {
+  width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--blue-border); border-top-color: var(--blue-deep);
+  animation: spin 1s linear infinite; flex-shrink: 0;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: blink 1.2s infinite; }
+
+@media screen and (max-width: 640px) {
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table, .table tbody, .table tfoot, .table tr, .table td { display: block; width: 100%; }
+  .table tr { border: 1px solid var(--border-row); border-radius: 12px; padding: 2px 12px; margin-bottom: 8px; }
+  .table td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 0; text-align: right; }
+  .table td + td { border-top: 1px dashed var(--border-row); }
+  .table td::before { content: attr(data-label); flex-shrink: 0; max-width: 45%; text-align: left; color: var(--muted); font-weight: 600; }
+  .table td[data-label=""]::before, .table td:not([data-label])::before { content: none; }
+}
+
+@media (max-width: 599px) {
+  .userMsg { max-width: 88%; font-size: 16px; }
+  .aiAvatar { width: 32px; height: 32px; border-radius: 10px; }
+  .aiRow { gap: 8px; }
+  .aiBody { font-size: 16px; }
+  .card { padding: 14px; border-radius: 14px; }
+  .btn { flex: 1 1 auto; }
+}

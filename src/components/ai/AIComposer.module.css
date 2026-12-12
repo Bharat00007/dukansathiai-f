@@ -1,0 +1,68 @@
+.wrap { width: 100%; padding: 14px 28px 22px; background: var(--cream); color: var(--text); }
+.inner { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.box {
+  background: var(--white); border: 2px solid var(--blue); border-radius: 22px; padding: 14px 14px 12px 18px;
+  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 28px rgba(43, 102, 184, 0.12);
+}
+.box textarea {
+  border: 0; outline: 0; resize: none; font-size: 19px; line-height: 1.45; color: var(--text); background: transparent; width: 100%;
+}
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.upload {
+  min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--cream);
+  color: var(--text); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.chip { padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+.chipGreen { background: var(--green-light); color: var(--green); }
+.chipRed { background: var(--red-light); color: var(--red); }
+.chipBlue { background: var(--blue-light); color: var(--blue-deep); }
+.spacer { flex-grow: 1; }
+.listening { font-size: 15px; font-weight: 700; color: var(--orange-text); }
+.mic, .send {
+  width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.mic { border: 2px solid var(--blue-border); background: var(--white); color: var(--blue-deep); }
+.micOn { border: 0; background: var(--orange); color: var(--text); box-shadow: 0 0 0 6px rgba(247, 147, 50, 0.25); }
+.send { border: 0; background: var(--blue-deep); color: var(--white); }
+.hint { margin: 0; text-align: center; font-size: 14px; color: var(--muted); }
+.dragging .box { border-style: dashed; background: var(--blue-light); }
+.send:disabled { opacity: .5; cursor: wait; }
+
+.mic, .send, .upload { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+/* phones: the ask box stays at the bottom of the screen, above the keyboard and the gesture bar */
+@media (max-width: 899px) {
+  .wrap { position: sticky; bottom: 0; z-index: 20; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 20px rgba(37, 50, 71, .06); }
+}
+@media (max-width: 599px) {
+  .box { padding: 10px 10px 10px 14px; border-radius: 18px; gap: 8px; }
+  .box textarea { font-size: 17px; }
+  .mic, .send { width: 48px; height: 48px; border-radius: 14px; }
+  .hint { display: none; }
+}
+@media (max-width: 599px) {
+  /* the file-type badges are hints only; on phones they would make the ask box a quarter of the screen */
+  .chip { display: none; }
+  .upload { min-height: 48px; }
+}
+
+/* voice: preview a recording, then discard, re-record or turn it into editable text */
+.voiceBox { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: var(--blue-light); }
+.audio { width: 100%; height: 40px; }
+.voiceRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vBtn {
+  min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--blue-border); background: var(--white);
+  color: var(--blue-deep); font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.vBtn:disabled { opacity: .6; cursor: wait; }
+.vMain { background: var(--blue-deep); color: var(--white); border-color: var(--blue-deep); margin-left: auto; }
+.spoken select { min-height: 44px; border-radius: 12px; border: 1px solid var(--blue-border); background: var(--white); padding: 0 8px; font-size: 15px; color: var(--text); }
+.recDot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--red); margin-right: 6px; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.mic:disabled { opacity: .45; cursor: default; }
+@media (max-width: 599px) {
+  .voiceRow { gap: 6px; }
+  .vBtn { flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 14px; }
+  .vMain { flex: 1 1 100%; margin-left: 0; }
+  .spoken { flex: 1 1 100%; }
+  .spoken select { width: 100%; }
+}

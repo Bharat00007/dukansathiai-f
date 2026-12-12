@@ -1,0 +1,22 @@
+.row { display: flex; flex-wrap: wrap; flex-grow: 1; }
+.panel { flex: 1 1 260px; max-width: 300px; display: flex; }
+.thread { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; }
+.listBtn, .scrim { display: none; }
+
+/* phones and small tablets: the conversation list becomes a drawer, opened from a button above the thread */
+@media (max-width: 899px) {
+  .row { flex-wrap: nowrap; }
+  .thread { flex-basis: 100%; }
+  .panel {
+    position: fixed; z-index: 60; inset: 0 auto 0 0; width: min(86vw, 320px); max-width: none; height: 100%; overflow-y: auto;
+    transform: translateX(-102%); visibility: hidden; transition: transform .22s ease-out, visibility 0s linear .22s;
+    box-shadow: 0 0 40px rgba(37, 50, 71, .28); padding-top: env(safe-area-inset-top); background: var(--white);
+    overscroll-behavior: contain;
+  }
+  .panelOpen { transform: none; visibility: visible; transition: transform .22s ease-out; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(37, 50, 71, .45); }
+  .listBtn {
+    display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 12px 16px 0; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--blue-border); background: var(--white); color: var(--blue-deep); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+}

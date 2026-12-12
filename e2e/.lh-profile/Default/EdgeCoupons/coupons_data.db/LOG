@@ -1,0 +1,5 @@
+2026/12/11-06:58:39.314 1144 Creating DB C:\Users\ASUS\Documents\ai-erp\frontend\e2e\.lh-profile\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/12/11-06:58:39.326 1144 Reusing MANIFEST C:\Users\ASUS\Documents\ai-erp\frontend\e2e\.lh-profile\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/11-06:58:43.902 714c Level-0 table #5: started
+2026/12/11-06:58:43.904 714c Level-0 table #5: 683284 bytes OK
+2026/12/11-06:58:43.906 714c Delete type=0 #3

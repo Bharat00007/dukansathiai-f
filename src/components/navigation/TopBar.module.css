@@ -1,0 +1,78 @@
+.bar {
+  width: 100%; background: var(--white); border-bottom: 1px solid var(--border); padding: 12px 28px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; color: var(--text);
+}
+.titleBlock { display: flex; flex-direction: column; line-height: 1.15; min-width: 180px; }
+.title { font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+.subtitle { font-size: 15px; color: var(--muted); }
+.ask {
+  flex: 1 1 300px; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 6px 0 14px;
+  border-radius: 14px; background: var(--blue-light); border: 2px solid var(--blue-border); color: var(--blue-deep);
+}
+.ask input {
+  border: 0; outline: 0; background: transparent; flex-grow: 1; font-size: 17px; color: var(--text); min-width: 0;
+}
+.askBtn {
+  height: 38px; padding: 0 14px; border-radius: 10px; background: var(--blue-deep); color: var(--white); border: 0;
+  font-size: 15px; font-weight: 700; display: flex; align-items: center; cursor: pointer;
+}
+.lang { display: flex; background: var(--cream); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 2px; }
+.langBtn {
+  min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text);
+  font-weight: 600; font-size: 16px; cursor: pointer;
+}
+.langBtnOn { background: var(--blue-deep); color: var(--white); font-weight: 700; font-size: 15px; }
+.iconBtn {
+  position: relative; width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--white); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.badge {
+  position: absolute; top: 6px; right: 6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--orange);
+  color: var(--text); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.help {
+  height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--white);
+  color: var(--text); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.avatar {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--orange); color: var(--text);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px;
+}
+.avatar { text-decoration: none; }
+
+.menuBtn {
+  display: none; width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border); background: var(--white);
+  color: var(--text); align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.bar { padding-top: max(12px, env(safe-area-inset-top)); position: sticky; top: 0; z-index: 40; }
+.iconBtn, .help, .langBtn, .askBtn, .menuBtn, .avatar { transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+
+@media (max-width: 899px) {
+  .menuBtn { display: flex; }
+  .bar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 10px 12px; }
+}
+@media (max-width: 599px) {
+  /* row 1: menu, title, bell, help, profile — row 2: the AI Sathi ask box */
+  .bar { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 10px; gap: 8px 8px; }
+  .titleBlock { flex: 1 1 0; min-width: 0; order: 1; }
+  .title { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtitle { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menuBtn { order: 0; width: 44px; height: 44px; }
+  .iconBtn { order: 2; width: 44px; height: 44px; }
+  .help { order: 3; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .helpText { display: none; }
+  .avatar { order: 4; width: 44px; height: 44px; font-size: 16px; }
+  .lang { display: none; }
+  .ask { order: 5; flex: 1 1 100%; height: 48px; }
+  .ask input { font-size: 16px; }
+}
+/* small phones: the profile is in the menu drawer (Business Profile), so the round avatar steps aside for the title */
+@media (max-width: 419px) {
+  .avatar { display: none; }
+}
+
+@media (max-width: 599px) {
+  .askBtn { min-height: 40px; }
+}
+/* the whole ask box is the tap area for its text field */
+.ask input { align-self: stretch; height: auto; min-height: 40px; }

@@ -1,0 +1,32 @@
+/* Design tokens copied from the approved DukanSathi AI-first (v2) canvas. Do not change without design approval. */
+:root {
+  --blue: #5b9bea;           /* brand blue (fills, chart bars) */
+  --blue-deep: #2b66b8;      /* text/buttons on white, primary buttons */
+  --blue-darker: #1f4f91;
+  --blue-light: #eaf3ff;
+  --blue-border: #cfe2fa;
+  --blue-sub-active: #f4f8fe;
+  --orange: #f79332;         /* brand orange (fills, primary actions) */
+  --orange-text: #a34f00;
+  --orange-light: #fff0df;
+  --orange-border: #f8d9b4;
+  --orange-pale: #fff8ee;
+  --cream: #fffaf1;
+  --white: #ffffff;
+  --text: #253247;
+  --text-soft: #3a4a63;
+  --muted: #5f6b7d;
+  --border: #efe4d2;
+  --border-row: #f3eadb;
+  --green: #1e7f4f;
+  --green-dark: #14583a;
+  --green-bar: #2fa36b;
+  --green-light: #e3f4ea;
+  --green-border: #bfe3cd;
+  --red: #b3261e;
+  --red-dark: #8a1f18;
+  --red-light: #fde7e5;
+  --red-border: #f6c9c4;
+  --font-body: 'Mukta', system-ui, sans-serif;
+  --font-head: 'Baloo 2', sans-serif;
+}

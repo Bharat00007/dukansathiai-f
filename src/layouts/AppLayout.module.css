@@ -1,0 +1,23 @@
+/* Wide screens: side menu + content row. Phones and small tablets (< 900px): the menu becomes a drawer. */
+.shell { display: flex; min-height: 100vh; min-height: 100dvh; background: var(--cream); color: var(--text); }
+.side { flex: 0 0 264px; display: flex; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; }
+.content { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.scrim { display: none; }
+
+@media (max-width: 899px) {
+  .side {
+    position: fixed; z-index: 60; inset: 0 auto 0 0; width: min(86vw, 320px); height: 100%;
+    transform: translateX(-102%); visibility: hidden;
+    transition: transform .22s ease-out, visibility 0s linear .22s;
+    box-shadow: 0 0 40px rgba(37, 50, 71, .28);
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background: var(--white);
+    overscroll-behavior: contain;
+  }
+  .sideOpen { transform: none; visibility: visible; transition: transform .22s ease-out; }
+  .scrim {
+    display: block; position: fixed; inset: 0; z-index: 55; background: rgba(37, 50, 71, .45);
+    animation: fadeIn .2s ease-out;
+  }
+}
+@keyframes fadeIn { from { opacity: 0; } }
+@media print { .side, .scrim { display: none !important; } }
