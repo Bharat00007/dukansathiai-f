@@ -104,3 +104,6 @@
 }
 
 .mismatch { margin: -6px 0 0; font-size: 14px; color: var(--red); }
+/* the +91 box: the red outline goes on the whole box, not the input inside it */
+.phone:has(input[aria-invalid="true"]) { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-light); }
+.phone input[aria-invalid="true"] { border: 0 !important; box-shadow: none; }

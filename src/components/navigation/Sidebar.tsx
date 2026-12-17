@@ -57,7 +57,8 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
           return (
             <Fragment key={item.key}>
               {item.dividerBefore && <span className={s.divider} />}
-              <Link to={item.to} className={cx(s.item, active && s.itemActive)} aria-current={active ? 'page' : undefined}>
+              {/* closes the phone drawer even when this is the page already open (no route change then) */}
+              <Link to={item.to} className={cx(s.item, active && s.itemActive)} aria-current={active ? 'page' : undefined} onClick={() => onClose?.()}>
                 <Icon name={item.icon} />
                 {item.label}
               </Link>

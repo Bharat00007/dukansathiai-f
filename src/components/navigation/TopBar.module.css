@@ -13,7 +13,7 @@
   border: 0; outline: 0; background: transparent; flex-grow: 1; font-size: 17px; color: var(--text); min-width: 0;
 }
 .askBtn {
-  height: 38px; padding: 0 14px; border-radius: 10px; background: var(--blue-deep); color: var(--white); border: 0;
+  height: 40px; padding: 0 14px; border-radius: 10px; background: var(--blue-deep); color: var(--white); border: 0;
   font-size: 15px; font-weight: 700; display: flex; align-items: center; cursor: pointer;
 }
 .lang { display: flex; background: var(--cream); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 2px; }
@@ -76,3 +76,6 @@
 }
 /* the whole ask box is the tap area for its text field */
 .ask input { align-self: stretch; height: auto; min-height: 40px; }
+
+/* touch screens (tablets included): thumb-sized Ask button */
+@media (pointer: coarse), (max-width: 1023px) { .askBtn { height: 44px; } .ask { height: 52px; } }

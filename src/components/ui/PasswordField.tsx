@@ -16,16 +16,20 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'on
   onCheck?: (c: PasswordCheck | null) => void;
   inputClassName?: string;
   labelClassName?: string;
+  /** a message from the form's own checks (empty field, mismatch…); shown under the field, marks it invalid */
+  error?: string;
 }
 
 const TONE: Record<string, string | undefined> = { Weak: s.weak, Fair: s.fair, Strong: s.strong, 'Very strong': s.vstrong };
 
 /** A password input with show/hide, and for new passwords a strength meter (Weak, Fair, Strong, Very strong). Pasting is allowed. */
-export function PasswordField({ label, value, onChange, meter = false, personal, onCheck, inputClassName, labelClassName, ...rest }: Props) {
+export function PasswordField({ label, value, onChange, meter = false, personal, onCheck, inputClassName, labelClassName, error, id, ...rest }: Props) {
   const [show, setShow] = useState(false);
   const [check, setCheck] = useState<PasswordCheck | null>(null);
   const hintId = useId();
-  const inputId = useId();
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const errId = `${inputId}-err`;
   const key = personal?.join('|') ?? '';
   useEffect(() => {
     if (!meter) return;
@@ -47,7 +51,8 @@ export function PasswordField({ label, value, onChange, meter = false, personal,
           <input
             {...rest} id={inputId} className={cx(inputClassName, s.input)} type={show ? 'text' : 'password'} value={value} maxLength={PASSWORD_MAX * 2}
             autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            aria-describedby={meter ? hintId : undefined} aria-invalid={meter && check ? !check.ok : undefined}
+            aria-describedby={[error ? errId : '', meter ? hintId : ''].filter(Boolean).join(' ') || undefined}
+            aria-invalid={error ? true : meter && check && value ? !check.ok : undefined}
             onChange={(e) => onChange(e.target.value)}
           />
           <button type="button" className={s.eye} onClick={() => setShow((x) => !x)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
@@ -55,6 +60,7 @@ export function PasswordField({ label, value, onChange, meter = false, personal,
           </button>
         </span>
       </div>
+      {error && <span id={errId} className={s.problem} role="alert">{error}</span>}
       {meter && (
         <div id={hintId} className={s.hint} aria-live="polite">
           {check ? (
@@ -65,7 +71,7 @@ export function PasswordField({ label, value, onChange, meter = false, personal,
               <span className={cx(s.label, TONE[check.label])}>Strength: {check.label}</span>
               {check.problem && <span className={s.problem}>{check.problem}</span>}
             </>
-          ) : <span className={s.rule}>At least 12 characters. Spaces are fine — a short sentence works well.</span>}
+          ) : <span className={s.rule}>Use at least 12 characters. Combine uppercase and lowercase letters, numbers and special characters. Spaces are not allowed.</span>}
         </div>
       )}
     </div>

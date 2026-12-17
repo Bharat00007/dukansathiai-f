@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/ui/Icon';
 import { form, Modal } from '@/components/ui/Modal';
+import { useFieldErrors } from '@/components/ui/FieldError';
+import { check } from '@/utils/validation';
 import { Empty, ErrorBanner, ErrorState, Loading } from '@/components/ui/States';
 import { newIdempotencyKey } from '@/api/client';
 import { erp } from '@/services/erpService';
@@ -186,7 +188,15 @@ export function CustomerPicker({ onClose, onPick }: { onClose: () => void; onPic
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const [nc, setNc] = useState({ name: '', mobile: '', gstin: '', line: '', city: '', state: '', pincode: '' });
-  const set = (k: keyof typeof nc) => (e: { target: { value: string } }) => setNc((v) => ({ ...v, [k]: e.target.value }));
+  const fe = useFieldErrors<keyof typeof nc>();
+  const set = (k: keyof typeof nc) => (e: { target: { value: string } }) => { setNc((v) => ({ ...v, [k]: e.target.value })); fe.clear(k); };
+  const submit = () => {
+    if (create.isPending) return;
+    if (fe.run({
+      name: check.text(nc.name, 'the customer name', 2, 120), mobile: check.mobile(nc.mobile, false), gstin: check.gstin(nc.gstin),
+      line: nc.line.length > 300 ? 'The address is too long.' : '', city: nc.city.length > 80 ? 'The city name is too long.' : '', pincode: check.pincode(nc.pincode),
+    })) create.mutate();
+  };
   const dq = useDebounced(q.trim());
   const list = useQuery({ queryKey: ['customers', dq], queryFn: ({ signal }) => erp.parties('customer', { q: dq, limit: 20, sort: 'recent' }, signal), placeholderData: keepPreviousData });
   const states = useQuery({ queryKey: ['states'], queryFn: erp.states, staleTime: Infinity, enabled: adding });
@@ -219,17 +229,18 @@ export function CustomerPicker({ onClose, onPick }: { onClose: () => void; onPic
           <div className={form.actions}><button type="button" className={form.primary} onClick={() => setAdding(true)}>+ New customer</button></div>
         </>
       ) : (
-        <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <label className={form.field}>Name<input className={form.input} required minLength={2} autoComplete="off" value={nc.name} onChange={set('name')} /></label>
-          <label className={form.field}>Mobile (optional)<input className={form.input} inputMode="numeric" autoComplete="off" value={nc.mobile} onChange={set('mobile')} /></label>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <label className={form.field}>Name<input className={form.input} required maxLength={120} autoComplete="off" value={nc.name} onChange={set('name')} {...fe.field('name')} />{fe.msg('name')}</label>
+          <label className={form.field}>Mobile (optional)<input className={form.input} type="tel" inputMode="numeric" maxLength={16} autoComplete="off" value={nc.mobile} onChange={set('mobile')} {...fe.field('mobile')} />{fe.msg('mobile')}</label>
           <label className={form.field}>GSTIN (optional, for business customers)
             <input className={form.input} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={15} pattern="[0-9A-Za-z]{15}" title="15 letters and numbers"
-              placeholder="e.g. 27ABCDE1234F1Z5" value={nc.gstin} onChange={set('gstin')} />
+              placeholder="e.g. 27ABCDE1234F1Z5" value={nc.gstin} onChange={set('gstin')} {...fe.field('gstin')} />
+            {fe.msg('gstin')}
           </label>
-          <label className={form.field}>Address (optional)<input className={form.input} autoComplete="off" placeholder="Shop / street" value={nc.line} onChange={set('line')} /></label>
+          <label className={form.field}>Address (optional)<input className={form.input} maxLength={300} autoComplete="off" placeholder="Shop / street" value={nc.line} onChange={set('line')} {...fe.field('line')} />{fe.msg('line')}</label>
           <div className={form.row}>
-            <label className={form.field}>City<input className={form.input} autoComplete="off" value={nc.city} onChange={set('city')} /></label>
-            <label className={form.field}>Pincode<input className={form.input} inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" title="6 digits" value={nc.pincode} onChange={set('pincode')} /></label>
+            <label className={form.field}>City<input className={form.input} maxLength={80} autoComplete="off" value={nc.city} onChange={set('city')} {...fe.field('city')} />{fe.msg('city')}</label>
+            <label className={form.field}>Pincode<input className={form.input} inputMode="numeric" autoComplete="off" maxLength={6} value={nc.pincode} onChange={set('pincode')} {...fe.field('pincode')} />{fe.msg('pincode')}</label>
           </div>
           <label className={form.field}>State
             <select className={form.select} value={nc.state} onChange={set('state')}>
@@ -240,7 +251,7 @@ export function CustomerPicker({ onClose, onPick }: { onClose: () => void; onPic
           <ErrorBanner error={create.error} />
           <div className={form.actions}>
             <button type="button" className={form.secondary} onClick={() => setAdding(false)}>Back</button>
-            <button type="submit" className={form.primary} disabled={create.isPending}>Add customer</button>
+            <button type="submit" className={form.primary} disabled={create.isPending} aria-busy={create.isPending || undefined}>{create.isPending ? 'Adding…' : 'Add customer'}</button>
           </div>
         </form>
       )}

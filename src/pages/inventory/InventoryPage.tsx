@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/ui/Icon';
 import { form, Modal } from '@/components/ui/Modal';
+import { useFieldErrors } from '@/components/ui/FieldError';
+import { check } from '@/utils/validation';
 import { Empty, ErrorBanner, ErrorState, Loading } from '@/components/ui/States';
 import { ROUTES } from '@/constants/routes';
 import { erp } from '@/services/erpService';
@@ -141,6 +143,16 @@ function StockDialog({ kind: initial, product, onClose }: { kind: Kind; product?
     onSuccess: () => { qc.invalidateQueries(); onClose(); },
   });
   const n = Number(amount);
+  const fe = useFieldErrors<'amount' | 'reason'>();
+  const submit = () => {
+    if (save.isPending || !picked) return;
+    const q = check.quantity(amount, kind === 'adjust');
+    const after = kind === 'in' ? picked.stockQty + Number(amount) : kind === 'out' ? picked.stockQty - Number(amount) : Number(amount);
+    if (fe.run({
+      amount: q || (kind === 'out' && after < 0 ? `Only ${qty(picked.stockQty)} ${picked.unit} in stock.` : ''),
+      reason: reason.length > 200 ? 'Keep the reason under 200 characters.' : '',
+    })) save.mutate();
+  };
   const after = picked ? (kind === 'in' ? picked.stockQty + n : kind === 'out' ? picked.stockQty - n : n) : 0;
   return (
     <Modal title={TITLES[kind]} onClose={onClose}>
@@ -162,19 +174,21 @@ function StockDialog({ kind: initial, product, onClose }: { kind: Kind; product?
           </div>
         </>
       ) : (
-        <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className={form.note}><strong>{picked.name}</strong> · now {qty(picked.stockQty)} {picked.unit} {!product && <button type="button" className={form.chip} style={{ minHeight: 32, marginLeft: 8 }} onClick={() => setPicked(undefined)}>Change</button>}</div>
           <label className={form.field}>{kind === 'adjust' ? `Counted stock (${picked.unit})` : `How many ${picked.unit}?`}
-            <input className={form.input} type="number" inputMode="decimal" min="0" step="any" required autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input className={form.input} type="number" inputMode="decimal" min="0" step="any" required autoFocus value={amount} onChange={(e) => { setAmount(e.target.value); fe.clear('amount'); }} {...fe.field('amount')} />
+            {fe.msg('amount')}
           </label>
           <label className={form.field}>{kind === 'in' ? 'Note (optional)' : 'Reason'}
-            <input className={form.input} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={kind === 'out' ? 'e.g. damaged, expired, used in shop' : kind === 'adjust' ? 'e.g. counted on shelf' : 'e.g. bought from market'} />
+            <input className={form.input} maxLength={200} value={reason} onChange={(e) => { setReason(e.target.value); fe.clear('reason'); }} placeholder={kind === 'out' ? 'e.g. damaged, expired, used in shop' : kind === 'adjust' ? 'e.g. counted on shelf' : 'e.g. bought from market'} {...fe.field('reason')} />
+            {fe.msg('reason')}
           </label>
           {amount !== '' && <div className={form.hint}>After this: {qty(after)} {picked.unit}</div>}
           <ErrorBanner error={save.error} />
           <div className={form.actions}>
             <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
-            <button type="submit" className={form.primary} disabled={save.isPending || amount === ''}>Save</button>
+            <button type="submit" className={form.primary} disabled={save.isPending} aria-busy={save.isPending || undefined}>{save.isPending ? 'Saving…' : 'Save'}</button>
           </div>
         </form>
       )}

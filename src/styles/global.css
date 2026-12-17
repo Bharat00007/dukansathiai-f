@@ -39,6 +39,9 @@ button, a { transition: background-color .15s ease, color .15s ease, border-colo
   input, select, textarea { font-size: max(16px, 1em); }
   h1 { overflow-wrap: anywhere; }
 }
+/* any field that failed a check (aria-invalid) gets a red border, in every form */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--red) !important; box-shadow: 0 0 0 3px var(--red-light); }
+
 /* page changes: each screen fades in briefly (off when the phone asks for reduced motion, below) */
 #root main { animation: pageIn .16s ease-out; }
 @keyframes pageIn { from { opacity: 0; } }

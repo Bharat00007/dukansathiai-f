@@ -34,7 +34,9 @@ export async function checkPassword(raw: string, personal: string[] = []): Promi
   const base = { score, label: LABELS[score]! };
   if (!p) return { ...base, ok: false, score: 0, label: 'Weak' };
   if (!p.trim()) return { ...base, ok: false, score: 0, label: 'Weak', problem: 'The password cannot be only spaces.' };
-  if (len < PASSWORD_MIN) return { ...base, ok: false, problem: `Use at least ${PASSWORD_MIN} characters. A few words with spaces is easy to remember, e.g. "green chai at 7 pm".` };
+  // no spaces, tabs or line breaks anywhere — and nothing is trimmed: the password is used exactly as typed
+  if (/\s/u.test(p)) return { ...base, ok: false, score: Math.min(score, 1), label: 'Weak', problem: 'Spaces are not allowed in the password.' };
+  if (len < PASSWORD_MIN) return { ...base, ok: false, problem: `Use at least ${PASSWORD_MIN} characters. Combine uppercase and lowercase letters, numbers and special characters. Spaces are not allowed.` };
   if (len > PASSWORD_MAX) return { ...base, ok: false, problem: `Use at most ${PASSWORD_MAX} characters.` };
   const common = r.sequence.length === 1 && r.sequence[0]!.pattern === 'dictionary';
   const ownChars = r.sequence.filter((m) => m.pattern === 'dictionary' && (m as { dictionaryName?: string }).dictionaryName === 'userInputs').reduce((n, m) => n + m.token.length, 0);

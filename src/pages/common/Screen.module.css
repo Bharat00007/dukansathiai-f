@@ -96,7 +96,7 @@
   .table td:empty { display: none; }
 }
 
-@media (pointer: coarse), (max-width: 599px) {
+@media (pointer: coarse), (max-width: 1023px) {
   .link { min-height: 44px; display: inline-flex; align-items: center; }
 }
 

@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { form, Modal } from '@/components/ui/Modal';
 import { PasswordField } from '@/components/ui/PasswordField';
+import { useFieldErrors } from '@/components/ui/FieldError';
+import { check } from '@/utils/validation';
 import { authService } from '@/services/authService';
 import { checkPassword, personalWords, type PasswordCheck } from '@/utils/passwordPolicy';
 import { ErrorBanner, ErrorState, Loading } from '@/components/ui/States';
@@ -168,7 +170,18 @@ function BillSettings({ b, onSave, saving }: { b: Business; onSave: (v: Partial<
 function EditDialog({ b, onClose }: { b: Business; onClose: () => void }) {
   const qc = useQueryClient();
   const [v, setV] = useState({ name: b.name, type: b.type, mobile: b.mobile, line: b.address.line, city: b.address.city ?? '', state: b.address.state ?? '', pincode: b.address.pincode ?? '', gstin: b.gstin ?? '', fy: b.fyStartMonth });
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((o) => ({ ...o, [k]: e.target.value }));
+  const fe = useFieldErrors<'name' | 'mobile' | 'line' | 'city' | 'pincode' | 'state' | 'gstin'>();
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => { setV((o) => ({ ...o, [k]: e.target.value })); if (k !== 'type' && k !== 'fy') fe.clear(k); };
+  const submit = () => {
+    if (save.isPending) return;
+    const ok = fe.run({
+      name: check.text(v.name, 'the shop name', 2, 120), mobile: check.mobile(v.mobile),
+      line: v.line.length > 300 ? 'The address is too long (at most 300 characters).' : '',
+      city: v.city.length > 80 ? 'The city name is too long.' : '', state: v.state.length > 80 ? 'The state name is too long.' : '',
+      pincode: check.pincode(v.pincode), gstin: check.gstin(v.gstin),
+    });
+    if (ok) save.mutate();
+  };
   const save = useMutation({
     mutationFn: () => erp.updateBusiness({
       name: v.name, type: v.type, mobile: v.mobile, address: { line: v.line, city: v.city, state: v.state, pincode: v.pincode },
@@ -178,26 +191,26 @@ function EditDialog({ b, onClose }: { b: Business; onClose: () => void }) {
   });
   return (
     <Modal title="Edit business details" onClose={onClose} width={620}>
-      <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <label className={form.field}>Shop name<input className={form.input} required value={v.name} onChange={set('name')} /></label>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <label className={form.field}>Shop name<input className={form.input} required maxLength={120} value={v.name} onChange={set('name')} {...fe.field('name')} />{fe.msg('name')}</label>
         <div className={form.row}>
           <label className={form.field}>Business type<select className={form.input} value={v.type} onChange={set('type')}>{Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-          <label className={form.field}>Shop mobile<input className={form.input} required value={v.mobile} onChange={set('mobile')} /></label>
+          <label className={form.field}>Shop mobile<input className={form.input} required type="tel" inputMode="numeric" maxLength={16} value={v.mobile} onChange={set('mobile')} {...fe.field('mobile')} />{fe.msg('mobile')}</label>
         </div>
-        <label className={form.field}>Address<input className={form.input} value={v.line} onChange={set('line')} /></label>
+        <label className={form.field}>Address<input className={form.input} maxLength={300} value={v.line} onChange={set('line')} {...fe.field('line')} />{fe.msg('line')}</label>
         <div className={form.row}>
-          <label className={form.field}>City<input className={form.input} value={v.city} onChange={set('city')} /></label>
-          <label className={form.field}>PIN code<input className={form.input} inputMode="numeric" maxLength={6} value={v.pincode} onChange={set('pincode')} /></label>
+          <label className={form.field}>City<input className={form.input} maxLength={80} value={v.city} onChange={set('city')} {...fe.field('city')} />{fe.msg('city')}</label>
+          <label className={form.field}>PIN code<input className={form.input} inputMode="numeric" maxLength={6} value={v.pincode} onChange={set('pincode')} {...fe.field('pincode')} />{fe.msg('pincode')}</label>
         </div>
         <div className={form.row}>
-          <label className={form.field}>State<input className={form.input} value={v.state} onChange={set('state')} /></label>
-          <label className={form.field}>GSTIN (leave empty if not registered)<input className={form.input} maxLength={15} value={v.gstin} onChange={set('gstin')} /></label>
+          <label className={form.field}>State<input className={form.input} maxLength={80} value={v.state} onChange={set('state')} {...fe.field('state')} />{fe.msg('state')}</label>
+          <label className={form.field}>GSTIN (leave empty if not registered)<input className={form.input} maxLength={15} autoCapitalize="characters" spellCheck={false} value={v.gstin} onChange={set('gstin')} {...fe.field('gstin')} />{fe.msg('gstin')}</label>
         </div>
         <label className={form.field}>Financial year starts in<select className={form.input} value={v.fy} onChange={set('fy')}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label>
         <ErrorBanner error={save.error} />
         <div className={form.actions}>
           <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
-          <button type="submit" className={form.primary} disabled={save.isPending}>Save</button>
+          <button type="submit" className={form.primary} disabled={save.isPending} aria-busy={save.isPending || undefined}>{save.isPending ? 'Saving…' : 'Save'}</button>
         </div>
       </form>
     </Modal>
@@ -210,19 +223,28 @@ function AddPersonDialog({ onClose }: { onClose: () => void }) {
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [pwCheck, setPwCheck] = useState<PasswordCheck | null>(null);
+  const fe = useFieldErrors<'name' | 'mobile' | 'password'>();
+  const busy = useRef(false);
   const add = useMutation({ mutationFn: () => erp.addUser({ name, mobile, password }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['users'] }); onClose(); } });
   return (
     <Modal title="Add a helper" onClose={onClose}>
       <p className={form.note}>Helpers can make bills and update stock. They can’t see money, accounts or reports.</p>
-      <form onSubmit={async (e) => { e.preventDefault(); const c = await checkPassword(password, personalWords(mobile, name)); setPwCheck(c); if (c.ok) add.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <label className={form.field}>Name<input className={form.input} required minLength={2} value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className={form.field}>Mobile (they log in with this)<input className={form.input} required inputMode="numeric" value={mobile} onChange={(e) => setMobile(e.target.value)} /></label>
-        <PasswordField label="Password for them" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password"
-          meter personal={personalWords(mobile, name)} onCheck={setPwCheck} value={password} onChange={setPassword} />
+      <form noValidate onSubmit={async (e) => {
+        e.preventDefault();
+        if (add.isPending || busy.current) return;
+        busy.current = true;
+        const c = await checkPassword(password, personalWords(mobile, name)).finally(() => { busy.current = false; });
+        setPwCheck(c);
+        if (fe.run({ name: check.text(name, 'their name', 2, 80), mobile: check.mobile(mobile), password: !password ? 'Create a password for them.' : c.ok ? '' : c.problem ?? 'Please choose a stronger password.' })) add.mutate();
+      }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <label className={form.field}>Name<input className={form.input} required maxLength={80} value={name} onChange={(e) => { setName(e.target.value); fe.clear('name'); }} {...fe.field('name')} />{fe.msg('name')}</label>
+        <label className={form.field}>Mobile (they log in with this)<input className={form.input} required type="tel" inputMode="numeric" maxLength={16} value={mobile} onChange={(e) => { setMobile(e.target.value); fe.clear('mobile'); }} {...fe.field('mobile')} />{fe.msg('mobile')}</label>
+        <PasswordField label="Password for them" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" id={fe.field('password').id} error={fe.errors.password}
+          meter personal={personalWords(mobile, name)} onCheck={setPwCheck} value={password} onChange={(v) => { setPassword(v); fe.clear('password'); }} />
         <ErrorBanner error={add.error} />
         <div className={form.actions}>
           <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
-          <button type="submit" className={form.primary} disabled={add.isPending || (pwCheck != null && !pwCheck.ok)}>Add helper</button>
+          <button type="submit" className={form.primary} disabled={add.isPending || (pwCheck != null && !pwCheck.ok && !!password)} aria-busy={add.isPending || undefined}>{add.isPending ? 'Adding…' : 'Add helper'}</button>
         </div>
       </form>
     </Modal>
@@ -236,13 +258,15 @@ function ChangePasswordDialog({ shop, onClose }: { shop: string; onClose: () => 
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
-  const [check, setCheck] = useState<PasswordCheck | null>(null);
+  const [, setCheck] = useState<PasswordCheck | null>(null);
   const [done, setDone] = useState(false);
   const save = useMutation({
     mutationFn: () => authService.changePassword(cur, next),
     onSuccess: (sess) => { setSession(sess); setDone(true); },
   });
   const mismatch = again.length > 0 && again !== next;
+  const fe = useFieldErrors<'cur' | 'next' | 'again'>();
+  const busy = useRef(false);
   return (
     <Modal title="Change password" onClose={onClose}>
       {done ? (
@@ -251,17 +275,29 @@ function ChangePasswordDialog({ shop, onClose }: { shop: string; onClose: () => 
           <div className={form.actions}><button type="button" className={form.primary} onClick={onClose}>Done</button></div>
         </>
       ) : (
-        <form onSubmit={async (e) => { e.preventDefault(); if (mismatch) return; const c = await checkPassword(next, personalWords(user?.mobile, user?.name, shop)); setCheck(c); if (c.ok) save.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form noValidate onSubmit={async (e) => {
+          e.preventDefault();
+          if (save.isPending || busy.current) return;
+          busy.current = true;
+          const c = await checkPassword(next, personalWords(user?.mobile, user?.name, shop)).finally(() => { busy.current = false; });
+          setCheck(c);
+          const ok = fe.run({
+            cur: cur ? '' : 'Enter your current password.',
+            next: !next ? 'Enter a new password.' : next === cur ? 'Choose a password different from the current one.' : c.ok ? '' : c.problem ?? 'Please choose a stronger password.',
+            again: !again ? 'Type the new password again.' : again !== next ? 'The two new passwords don’t match.' : '',
+          });
+          if (ok) save.mutate();
+        }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input type="text" autoComplete="username" value={user?.mobile ?? ''} readOnly hidden />
-          <PasswordField label="Current password" labelClassName={form.field} inputClassName={form.input} required autoComplete="current-password" value={cur} onChange={setCur} />
-          <PasswordField label="New password" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" placeholder="At least 12 characters"
-            meter personal={personalWords(user?.mobile, user?.name, shop)} onCheck={setCheck} value={next} onChange={setNext} />
-          <PasswordField label="Type the new password again" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" value={again} onChange={setAgain} />
-          {mismatch && <p className={form.note} role="status" style={{ color: 'var(--red)' }}>The two new passwords don’t match yet.</p>}
+          <PasswordField label="Current password" labelClassName={form.field} inputClassName={form.input} required autoComplete="current-password" id={fe.field('cur').id} error={fe.errors.cur} value={cur} onChange={(v) => { setCur(v); fe.clear('cur'); }} />
+          <PasswordField label="New password" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" placeholder="At least 12 characters" id={fe.field('next').id} error={fe.errors.next}
+            meter personal={personalWords(user?.mobile, user?.name, shop)} onCheck={setCheck} value={next} onChange={(v) => { setNext(v); fe.clear('next'); }} />
+          <PasswordField label="Type the new password again" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" id={fe.field('again').id} error={fe.errors.again} value={again} onChange={(v) => { setAgain(v); fe.clear('again'); }} />
+          {mismatch && !fe.errors.again && <p className={form.note} role="status" style={{ color: 'var(--red)' }}>The two new passwords don’t match yet.</p>}
           <ErrorBanner error={save.error} />
           <div className={form.actions}>
             <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
-            <button type="submit" className={form.primary} disabled={save.isPending || (check != null && !check.ok) || mismatch || !cur || !next}>{save.isPending ? 'Saving…' : 'Change password'}</button>
+            <button type="submit" className={form.primary} disabled={save.isPending} aria-busy={save.isPending || undefined}>{save.isPending ? 'Saving…' : 'Change password'}</button>
           </div>
         </form>
       )}
