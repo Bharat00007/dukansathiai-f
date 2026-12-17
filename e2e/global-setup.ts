@@ -12,9 +12,17 @@ export default async function globalSetup(config: FullConfig) {
   const page = await browser.newPage({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
   await page.goto(`${baseURL}/login`);
   await page.getByLabel('Mobile number').fill(mobile);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.waitForURL('**/dashboard', { timeout: 30_000 });
   await page.context().storageState({ path: 'e2e/.auth/state.json' });
+  // The billing test taps a product: give the test shop one made-up product if it has none (test data only).
+  const login = await page.request.post(`${baseURL}/api/v1/auth/login`, { data: { mobile, password } });
+  const token = ((await login.json()) as { token?: string }).token;
+  if (token) {
+    const auth = { Authorization: `Bearer ${token}` };
+    const list = (await (await page.request.get(`${baseURL}/api/v1/products?limit=1`, { headers: auth })).json()) as { items?: unknown[] };
+    if (!list.items?.length) await page.request.post(`${baseURL}/api/v1/products`, { headers: auth, data: { name: 'E2E Test Biscuit', sellingPrice: 1000, purchasePrice: 800, gstRate: 5, openingStock: 50 } });
+  }
   await browser.close();
 }

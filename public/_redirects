@@ -1,0 +1,2 @@
+# Netlify: every app route opens the single-page app (files in /assets etc. are served as they are).
+/*    /index.html   200

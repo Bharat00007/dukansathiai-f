@@ -57,8 +57,8 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Kirana / Grocery' }).click();
     await page.getByLabel('Shop address').fill('Test Road, Pune 411001');
     await page.getByRole('button', { name: 'Next →' }).click();
-    await page.getByLabel('Create a password').fill('e2etest12');
-    await page.getByLabel('Type it again').fill('e2etest12');
+    await page.getByLabel('Create a password').fill('e2e chai test ledger');
+    await page.getByLabel('Type it again').fill('e2e chai test ledger');
     await page.getByRole('button', { name: 'Create My Business Account' }).click();
     await page.waitForURL('**/dashboard', { timeout: 30_000 });
     expect((await api(page, 'PATCH', '/business', { gstin: '27AAAAA0000A1Z2', gstRegistered: true })).status).toBe(200);

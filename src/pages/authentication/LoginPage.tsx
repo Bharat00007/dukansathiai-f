@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Icon } from '@/components/ui/Icon';
+import { PasswordField } from '@/components/ui/PasswordField';
+import { checkPassword, personalWords } from '@/utils/passwordPolicy';
 import { LOGO_SRC } from '@/constants/brand';
 import { ROUTES } from '@/constants/routes';
 import { authService, isOtpRequired, type OtpChallenge, type OtpPurpose, type OtpRequired, type RegisterInput } from '@/services/authService';
@@ -44,6 +46,7 @@ export function LoginPage() {
   const [resetToken, setResetToken] = useState('');
   const [newPw, setNewPw] = useState({ password: '', confirm: '' });
   const [formError, setFormError] = useState('');
+
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
   const autoFilled = useRef<string | null>(null); // otpSessionId already auto-filled
   const autoTimers = useRef<number[]>([]); // pending development auto-fill steps
@@ -101,16 +104,20 @@ export function LoginPage() {
   });
 
   const go = (v: View, st = 1) => { setFormError(''); setView(v); setStep(st); };
-  const saveNewPassword = (e: FormEvent) => {
+  // the policy is checked when the button is pressed (the meter may still be catching up with fast typing)
+  const saveNewPassword = async (e: FormEvent) => {
     e.preventDefault(); setFormError('');
-    if (newPw.password.length < 6) return setFormError('Use at least 6 letters or numbers.');
+    const c = await checkPassword(newPw.password, personalWords(otpMobile));
+    if (!c.ok) return setFormError(c.problem ?? 'Please choose a stronger password.');
     if (newPw.password !== newPw.confirm) return setFormError('The two passwords don’t match.');
     newPwMutation.mutate();
   };
   const onLogin = (e: FormEvent) => { e.preventDefault(); setFormError(''); loginMutation.mutate(); };
-  const next = () => {
+  const next = async () => {
     setFormError('');
     if (step < 3) return setStep(step + 1);
+    const c = await checkPassword(reg.password, personalWords(reg.mobile, reg.ownerName, reg.businessName));
+    if (!c.ok) return setFormError(c.problem ?? 'Please choose a stronger password.');
     if (reg.password !== reg.confirm) return setFormError('The two passwords don’t match.');
     registerMutation.mutate();
   };
@@ -198,9 +205,8 @@ export function LoginPage() {
               <label className={s.field}>Mobile number
                 <span className={s.phone}><span>+91</span><input type="tel" inputMode="numeric" autoComplete="tel" required value={login.mobile} onChange={(e) => setLogin({ ...login, mobile: e.target.value })} /></span>
               </label>
-              <label className={s.field}>Password
-                <input className={s.input} type="password" autoComplete="current-password" required value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} />
-              </label>
+              <PasswordField label="Password" labelClassName={s.field} inputClassName={s.input} autoComplete="current-password" required
+                value={login.password} onChange={(v) => setLogin({ ...login, password: v })} />
               <button type="button" className={cx(s.link, s.forgot)} onClick={() => go('forgot')}>Forgot password?</button>
               <button type="submit" className={s.primary} disabled={loginMutation.isPending}>Log in</button>
               <div className={s.or}><span />New to DukanSathi?<span /></div>
@@ -212,8 +218,10 @@ export function LoginPage() {
             <form className={s.stack} onSubmit={saveNewPassword}>
               <div className={s.heading}><h2 style={{ fontSize: 30 }}>Set a new password</h2><p>Code verified for +91 {mobileShown}. Choose a new password to log in.</p></div>
               <input type="text" autoComplete="username" value={otpMobile} readOnly hidden />
-              <label className={s.field}>New password<input className={s.input} type="password" placeholder="At least 6 letters or numbers" autoComplete="new-password" required minLength={6} maxLength={72} value={newPw.password} onChange={(e) => setNewPw({ ...newPw, password: e.target.value })} /></label>
-              <label className={s.field}>Type it again<input className={s.input} type="password" autoComplete="new-password" required value={newPw.confirm} onChange={(e) => setNewPw({ ...newPw, confirm: e.target.value })} /></label>
+              <PasswordField label="New password" labelClassName={s.field} inputClassName={s.input} placeholder="At least 12 characters" autoComplete="new-password" required
+                meter personal={personalWords(otpMobile)} value={newPw.password} onChange={(v) => setNewPw({ ...newPw, password: v })} />
+              <PasswordField label="Type it again" labelClassName={s.field} inputClassName={s.input} autoComplete="new-password" required value={newPw.confirm} onChange={(v) => setNewPw({ ...newPw, confirm: v })} />
+              {newPw.confirm && newPw.confirm !== newPw.password && <p className={s.mismatch} role="status">The two passwords don’t match yet.</p>}
               <button type="submit" className={s.primary} disabled={newPwMutation.isPending || !resetToken}>Save password &amp; log in</button>
               <button type="button" className={s.link} onClick={() => { setResetToken(''); go('forgot'); }}>← Ask for a new code</button>
             </form>
@@ -253,8 +261,10 @@ export function LoginPage() {
               )}
               {step === 3 && (
                 <div className={s.stack16}>
-                  <label className={s.field}>Create a password<input className={s.input} type="password" placeholder="At least 6 letters or numbers" autoComplete="new-password" {...field('password')} /></label>
-                  <label className={s.field}>Type it again<input className={s.input} type="password" autoComplete="new-password" {...field('confirm')} /></label>
+                  <PasswordField label="Create a password" labelClassName={s.field} inputClassName={s.input} placeholder="At least 12 characters" autoComplete="new-password"
+                    meter personal={personalWords(reg.mobile, reg.ownerName, reg.businessName)} value={reg.password} onChange={(v) => setReg({ ...reg, password: v })} />
+                  <PasswordField label="Type it again" labelClassName={s.field} inputClassName={s.input} autoComplete="new-password" value={reg.confirm} onChange={(v) => setReg({ ...reg, confirm: v })} />
+                  {reg.confirm && reg.confirm !== reg.password && <p className={s.mismatch} role="status">The two passwords don’t match yet.</p>}
                 </div>
               )}
               <button type="button" className={step === 3 ? s.orange : s.primary} onClick={next} disabled={registerMutation.isPending}>

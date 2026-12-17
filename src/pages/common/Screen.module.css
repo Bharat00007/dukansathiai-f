@@ -99,3 +99,12 @@
 @media (pointer: coarse), (max-width: 599px) {
   .link { min-height: 44px; display: inline-flex; align-items: center; }
 }
+
+/* AI usage panel (business profile) */
+.usageSum { margin: 0 0 10px; font-weight: 600; }
+.usageNote { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.usageWrap { overflow-x: auto; }
+.usageTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.usageTable th { text-align: left; padding: 8px; background: var(--cream); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.usageTable td { padding: 8px; border-top: 1px solid var(--border); vertical-align: top; }
+.usageTable small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }

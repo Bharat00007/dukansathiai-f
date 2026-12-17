@@ -25,8 +25,8 @@ test('register → OTP → import → stock → customer → udhaar bill → per
   await page.getByRole('button', { name: 'Kirana / Grocery' }).tap();
   await page.getByLabel('Shop address').fill('Test Road, Pune 411001');
   await page.getByRole('button', { name: 'Next →' }).tap();
-  await page.getByLabel('Create a password').fill('e2etest12');
-  await page.getByLabel('Type it again').fill('e2etest12');
+  await page.getByLabel('Create a password').fill('e2e chai test ledger');
+  await page.getByLabel('Type it again').fill('e2e chai test ledger');
   await page.getByRole('button', { name: 'Create My Business Account' }).tap();
   await page.waitForURL('**/dashboard', { timeout: 30_000 });
   const me = await api(page, 'GET', '/auth/me');

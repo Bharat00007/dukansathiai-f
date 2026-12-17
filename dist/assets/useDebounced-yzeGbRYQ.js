@@ -1,0 +1,1 @@
+import{a as o}from"./data-B1_Zv2XE.js";function i(t,e=250){const[r,s]=o.useState(t),n=t!==null&&typeof t=="object"?JSON.stringify(t):t;return o.useEffect(()=>{const c=setTimeout(()=>s(t),e);return()=>clearTimeout(c)},[n,e]),r}export{i as u};

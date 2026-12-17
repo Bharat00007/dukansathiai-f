@@ -45,6 +45,7 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
   const [newMode, setNewMode] = useState<ChatMode>(state.mode ?? (topic === 'docs' ? 'pdf' : 'general'));
   const [copied, setCopied] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [unsent, setUnsent] = useState<{ text: string; n: number } | null>(null);
   const sentInitial = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -57,6 +58,8 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
     mutationFn: (text: string) => aiApi.send(text, id, id ? undefined : topic, mode),
     onMutate: (text) => setPending(text),
     onSettled: () => setPending(null),
+    // busy or rate-limited: the message goes back into the box so nothing typed is lost
+    onError: (_e, text) => setUnsent((u) => ({ text, n: (u?.n ?? 0) + 1 })),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['ai'] });
       if (!id) navigate(`/ai-sathi/c/${res.conversationId}`, { replace: false });
@@ -249,7 +252,7 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
       <AIComposer
         placeholder={mode === 'pdf' ? 'Ask about your documents…' : undefined}
         onSend={(text) => send.mutate(text)} onFiles={mode === 'pdf' ? undefined : files} busy={send.isPending || regen.isPending}
-        autoListen={state.listen} autoPick={state.pickFile} serverVoice={Boolean(status.data?.speech?.connected)} showChips={mode !== 'pdf'}
+        autoListen={state.listen} autoPick={state.pickFile} serverVoice={Boolean(status.data?.speech?.connected)} showChips={mode !== 'pdf'} restore={unsent}
       />
     </>
   );

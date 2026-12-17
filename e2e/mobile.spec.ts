@@ -17,6 +17,12 @@ const SCREENS: [string, RegExp][] = [
   ['/ai-sathi/import', /Import/],
   ['/ai-sathi/stock-advice', /What to order/],
   ['/ai-sathi/scan-bill', /bill/i],
+  ['/ai-sathi/ask', /Ask about your business/],
+  ['/ai-sathi/products', /Products & stock/],
+  ['/ai-sathi/customers', /Customers & udhaar/],
+  ['/ai-sathi/purchases', /Suppliers & purchases/],
+  ['/ai-sathi/documents', /Your documents/],
+  ['/ai-sathi/ask-documents', /Ask your documents/],
 ];
 
 async function settle(page: Page) {
@@ -117,4 +123,42 @@ test('dialogs open as a bottom sheet and close with back', async ({ page }) => {
   await page.goBack();
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/accounting\/ledger/);
+});
+
+test.describe('password fields (signed out; nothing is submitted)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test('show/hide, strength meter, policy message and mismatch warning', async ({ page }) => {
+    await page.goto('/login');
+    const pw = page.getByLabel('Password', { exact: true });
+    await pw.fill('my secret words');
+    await expect(pw).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).tap();
+    await expect(pw).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Hide password' }).tap();
+    await expect(pw).toHaveAttribute('type', 'password');
+
+    await page.getByRole('button', { name: 'Create My Business Account' }).tap();
+    await page.getByLabel('Your name').fill('Asha Verma');
+    await page.getByLabel('Mobile number').fill('9800012345');
+    await page.getByRole('button', { name: 'Next →' }).tap();
+    await page.getByLabel('Shop name').fill('Verma Kirana');
+    await page.getByRole('button', { name: 'Kirana / Grocery' }).tap();
+    await page.getByLabel('Shop address').fill('Test Road, Pune');
+    await page.getByRole('button', { name: 'Next →' }).tap();
+    const create = page.getByLabel('Create a password');
+    await create.fill('password1234');
+    await expect(page.getByText('Strength: Weak')).toBeVisible();
+    await expect(page.getByText(/too common or easy to guess/)).toBeVisible();
+    await create.fill('verma9800012345');
+    await expect(page.getByText(/mobile number, name or shop name/)).toBeVisible();
+    await create.fill('green chai at 7 pm');
+    await expect(page.getByText(/Strength: (Strong|Very strong)/)).toBeVisible();
+    await page.getByLabel('Type it again').fill('green chai at 8 pm');
+    await expect(page.getByText(/don’t match yet/)).toBeVisible();
+    // a weak password is refused before anything is sent
+    await create.fill('short');
+    await page.getByRole('button', { name: 'Create My Business Account' }).tap();
+    await expect(page.getByText(/at least 12 characters/).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
 });

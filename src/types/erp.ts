@@ -132,6 +132,11 @@ export interface AIStatus {
   knowledge?: { embeddings: boolean; rerank: boolean; ocr: boolean; storage: string; maxUploadMb: number; maxPages: number } | null;
   speech?: { connected: boolean; provider?: string; model?: string };
 }
+export interface AIUsageRow { kind: string; model: string; requests: number; errors: number; rateLimited: number; inputTokens: number; outputTokens: number; cachedTokens: number; avgLatencyMs: number; p95LatencyMs: number | null }
+export interface AIUsage {
+  days: number; since: string; total: { requests: number; inputTokens: number; outputTokens: number; errors: number; rateLimited: number };
+  items: AIUsageRow[]; cost: null; costNote: string; cache: { hits: number; misses: number };
+}
 export type KbStatus = 'queued' | 'processing' | 'ready' | 'failed';
 export interface KbDocument {
   id: string; name: string; sizeBytes: number; status: KbStatus; stage?: string; error?: string; pages?: number; chunks?: number;

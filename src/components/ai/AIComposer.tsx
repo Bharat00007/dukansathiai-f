@@ -19,6 +19,8 @@ interface AIComposerProps {
   serverVoice?: boolean;
   /** Hide the file chips (e.g. in document chats). */
   showChips?: boolean;
+  /** A message that could not be sent: put back in the box so it isn't lost (n changes on each failure). */
+  restore?: { text: string; n: number } | null;
 }
 
 /* Browser speech recognition (Chrome/Edge): the fallback when the server has no speech service. */
@@ -37,7 +39,7 @@ const pickMime = () => {
   return ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => MR?.isTypeSupported?.(t)) ?? '';
 };
 
-export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a file here…', onSend, onFiles, busy = false, autoListen = false, autoPick = false, serverVoice = false, showChips = true }: AIComposerProps) {
+export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a file here…', onSend, onFiles, busy = false, autoListen = false, autoPick = false, serverVoice = false, showChips = true, restore = null }: AIComposerProps) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState('');
@@ -146,6 +148,7 @@ export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url); }, [clip]);
+  useEffect(() => { if (restore?.text) setText((t) => t || restore.text); }, [restore]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

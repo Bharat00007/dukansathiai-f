@@ -102,3 +102,5 @@
 @media (max-width: 359px) {
   .otpBoxes input { width: 38px; height: 50px; font-size: 21px; }
 }
+
+.mismatch { margin: -6px 0 0; font-size: 14px; color: var(--red); }

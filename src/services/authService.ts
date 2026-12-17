@@ -42,4 +42,6 @@ export const authService = {
     api<Session | { verified: true; purpose: 'reset'; resetToken: string }>('POST', '/auth/verify-otp', { otpSessionId, code }),
   /** One-time token from a verified reset code (valid 10 minutes). Signs the person in with the new password. */
   resetPassword: (resetToken: string, password: string) => api<Session>('POST', '/auth/reset-password', { resetToken, password }),
+  /** Signs out every other device; this one gets a fresh session. */
+  changePassword: (currentPassword: string, newPassword: string) => api<Session>('POST', '/auth/change-password', { currentPassword, newPassword }),
 };

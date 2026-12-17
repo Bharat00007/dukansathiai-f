@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { form, Modal } from '@/components/ui/Modal';
+import { PasswordField } from '@/components/ui/PasswordField';
+import { authService } from '@/services/authService';
+import { checkPassword, personalWords, type PasswordCheck } from '@/utils/passwordPolicy';
 import { ErrorBanner, ErrorState, Loading } from '@/components/ui/States';
-import { erp } from '@/services/erpService';
+import { aiApi, erp } from '@/services/erpService';
 import { useAuthStore } from '@/stores/authStore';
 import type { Business, BusinessSettings } from '@/types/models';
 import { cx, initials } from '@/utils/format';
@@ -26,6 +29,7 @@ export function BusinessProfilePage() {
   const b = useQuery({ queryKey: ['business'], queryFn: erp.business });
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [changingPw, setChangingPw] = useState(false);
   const users = useQuery({ queryKey: ['users'], queryFn: erp.users, enabled: isOwner });
   const saveSettings = useMutation({ mutationFn: erp.updateSettings, onSuccess: (x) => syncBusiness(qc, x) });
   const remove = useMutation({ mutationFn: erp.removeUser, onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }) });
@@ -107,7 +111,18 @@ export function BusinessProfilePage() {
         </section>
       )}
 
+      <section className={s.panel}>
+        <h2>Your login</h2>
+        <div className={s.dl}>
+          <div className={s.dlName}><div>Password</div><div>Change it any time. Your other phones and computers are signed out when you do.</div></div>
+          <button type="button" className={cx(s.b, s.bLine)} onClick={() => setChangingPw(true)}>Change password</button>
+        </div>
+      </section>
+
+      {isOwner && <AIUsagePanel />}
+
       {editing && <EditDialog b={x} onClose={() => setEditing(false)} />}
+      {changingPw && <ChangePasswordDialog shop={x.name} onClose={() => setChangingPw(false)} />}
       {adding && <AddPersonDialog onClose={() => setAdding(false)} />}
     </main>
   );
@@ -194,21 +209,103 @@ function AddPersonDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
+  const [pwCheck, setPwCheck] = useState<PasswordCheck | null>(null);
   const add = useMutation({ mutationFn: () => erp.addUser({ name, mobile, password }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['users'] }); onClose(); } });
   return (
     <Modal title="Add a helper" onClose={onClose}>
       <p className={form.note}>Helpers can make bills and update stock. They can’t see money, accounts or reports.</p>
-      <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <form onSubmit={async (e) => { e.preventDefault(); const c = await checkPassword(password, personalWords(mobile, name)); setPwCheck(c); if (c.ok) add.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <label className={form.field}>Name<input className={form.input} required minLength={2} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className={form.field}>Mobile (they log in with this)<input className={form.input} required inputMode="numeric" value={mobile} onChange={(e) => setMobile(e.target.value)} /></label>
-        <label className={form.field}>Password for them<input className={form.input} required minLength={6} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <PasswordField label="Password for them" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password"
+          meter personal={personalWords(mobile, name)} onCheck={setPwCheck} value={password} onChange={setPassword} />
         <ErrorBanner error={add.error} />
         <div className={form.actions}>
           <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
-          <button type="submit" className={form.primary} disabled={add.isPending}>Add helper</button>
+          <button type="submit" className={form.primary} disabled={add.isPending || (pwCheck != null && !pwCheck.ok)}>Add helper</button>
         </div>
       </form>
     </Modal>
   );
 }
 
+
+function ChangePasswordDialog({ shop, onClose }: { shop: string; onClose: () => void }) {
+  const user = useAuthStore((st) => st.user);
+  const setSession = useAuthStore((st) => st.setSession);
+  const [cur, setCur] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [check, setCheck] = useState<PasswordCheck | null>(null);
+  const [done, setDone] = useState(false);
+  const save = useMutation({
+    mutationFn: () => authService.changePassword(cur, next),
+    onSuccess: (sess) => { setSession(sess); setDone(true); },
+  });
+  const mismatch = again.length > 0 && again !== next;
+  return (
+    <Modal title="Change password" onClose={onClose}>
+      {done ? (
+        <>
+          <p className={form.note}>Your password is changed. Other phones and computers were signed out.</p>
+          <div className={form.actions}><button type="button" className={form.primary} onClick={onClose}>Done</button></div>
+        </>
+      ) : (
+        <form onSubmit={async (e) => { e.preventDefault(); if (mismatch) return; const c = await checkPassword(next, personalWords(user?.mobile, user?.name, shop)); setCheck(c); if (c.ok) save.mutate(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <input type="text" autoComplete="username" value={user?.mobile ?? ''} readOnly hidden />
+          <PasswordField label="Current password" labelClassName={form.field} inputClassName={form.input} required autoComplete="current-password" value={cur} onChange={setCur} />
+          <PasswordField label="New password" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" placeholder="At least 12 characters"
+            meter personal={personalWords(user?.mobile, user?.name, shop)} onCheck={setCheck} value={next} onChange={setNext} />
+          <PasswordField label="Type the new password again" labelClassName={form.field} inputClassName={form.input} required autoComplete="new-password" value={again} onChange={setAgain} />
+          {mismatch && <p className={form.note} role="status" style={{ color: 'var(--red)' }}>The two new passwords don’t match yet.</p>}
+          <ErrorBanner error={save.error} />
+          <div className={form.actions}>
+            <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
+            <button type="submit" className={form.primary} disabled={save.isPending || (check != null && !check.ok) || mismatch || !cur || !next}>{save.isPending ? 'Saving…' : 'Change password'}</button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
+const KIND: Record<string, string> = { chat: 'Chat answers', summary: 'Chat summaries', embed: 'Document search (embeddings)', rerank: 'Document ranking', parse: 'Reading scanned pages', speech: 'Voice to text', health: 'Health checks' };
+const n = (v: number) => v.toLocaleString('en-IN');
+
+/** AI calls made for this shop in the last 30 days, from the server's usage log (no messages are stored there). */
+function AIUsagePanel() {
+  const u = useQuery({ queryKey: ['ai', 'usage', 30], queryFn: () => aiApi.usage(30), staleTime: 60_000 });
+  return (
+    <section className={s.panel}>
+      <h2>AI usage · last 30 days</h2>
+      {u.isLoading && <Loading compact />}
+      {u.isError && <ErrorState compact error={u.error} onRetry={() => u.refetch()} />}
+      {u.data && (
+        <>
+          <p className={s.usageSum}>
+            {n(u.data.total.requests)} AI requests · {n(u.data.total.inputTokens)} tokens sent · {n(u.data.total.outputTokens)} tokens received
+            {u.data.total.errors ? ` · ${n(u.data.total.errors)} failed` : ''}{u.data.total.rateLimited ? ` (${n(u.data.total.rateLimited)} busy/limit)` : ''}
+          </p>
+          {u.data.items.length > 0 ? (
+            <div className={s.usageWrap}>
+              <table className={s.usageTable}>
+                <thead><tr><th>What</th><th>Requests</th><th>Tokens in / out</th><th>Avg time</th></tr></thead>
+                <tbody>
+                  {u.data.items.map((r) => (
+                    <tr key={`${r.kind}-${r.model}`}>
+                      <td><div>{KIND[r.kind] ?? r.kind}</div><small>{r.model}</small></td>
+                      <td>{n(r.requests)}{r.errors ? <small> · {n(r.errors)} failed</small> : null}</td>
+                      <td>{n(r.inputTokens)} / {n(r.outputTokens)}{r.cachedTokens ? <small> · {n(r.cachedTokens)} cached</small> : null}</td>
+                      <td>{(r.avgLatencyMs / 1000).toFixed(1)} s</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className={s.usageNote}>No AI requests yet.</p>}
+          <p className={s.usageNote}>{u.data.costNote}</p>
+        </>
+      )}
+    </section>
+  );
+}

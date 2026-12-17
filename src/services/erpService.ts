@@ -3,7 +3,7 @@ import type {
   Account, AIStatus, AuditLog, CashBank, CategoryCount, Conversation, ConversationSummary, Dashboard, GSTSummary, ImportView,
   JournalEntry, Ledger, List, MoneyInput, MoneyTxn, Movement, OpSummary, Party, PartyTotals, PLResponse, Product, ProductView,
   Purchase, PurchaseLineInput, ReportSummary, Sale, SaleInput, SaleQuote, ScanResult, StateCode, StatementLine, StockAdvice,
-  StockSummary, UserRow, AIMessage, BillBusiness, ChatMode, KbDocument,
+  StockSummary, UserRow, AIMessage, BillBusiness, ChatMode, KbDocument, AIUsage,
 } from '@/types/erp';
 import type { Business, BusinessSettings, User } from '@/types/models';
 
@@ -107,6 +107,7 @@ export const aiApi = {
   removeConversation: (id: string) => api<void>('DELETE', `/ai/conversations/${id}`),
   regenerate: (id: string) => api<{ conversationId: string; messages: AIMessage[]; operations: Record<string, OpSummary> }>('POST', `/ai/conversations/${id}/regenerate`, {}),
   documents: () => api<{ items: KbDocument[] }>('GET', '/ai/documents'),
+  usage: (days = 30) => api<AIUsage>('GET', `/ai/usage${qs({ days })}`),
   uploadDocument: (file: File, onProgress?: (pct: number) => void) => uploadWithProgress<KbDocument>('/ai/documents', 'file', file, onProgress),
   reprocessDocument: (id: string) => api<KbDocument>('POST', `/ai/documents/${id}/reprocess`, {}),
   deleteDocument: (id: string) => api<void>('DELETE', `/ai/documents/${id}`),

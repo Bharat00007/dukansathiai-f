@@ -39,6 +39,10 @@ button, a { transition: background-color .15s ease, color .15s ease, border-colo
   input, select, textarea { font-size: max(16px, 1em); }
   h1 { overflow-wrap: anywhere; }
 }
+/* page changes: each screen fades in briefly (off when the phone asks for reduced motion, below) */
+#root main { animation: pageIn .16s ease-out; }
+@keyframes pageIn { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
