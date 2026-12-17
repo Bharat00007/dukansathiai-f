@@ -17,7 +17,7 @@ function watch(page: Page, pattern: RegExp) {
 
 async function settle(page: Page) {
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('[role=status]')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('[role=status][aria-busy=true]')).toHaveCount(0, { timeout: 20_000 });
 }
 
 test.describe('sign-up steps (signed out)', () => {

@@ -1,6 +1,6 @@
 import { api, download, openPdf, uploadWithProgress } from '@/api/client';
 import type {
-  Account, AIStatus, AuditLog, CashBank, CategoryCount, Conversation, ConversationSummary, Dashboard, GSTSummary, ImportView,
+  Account, AIStatus, AuditLog, CashBank, CategoryCount, Chat, Dashboard, GSTSummary, ImportView,
   JournalEntry, Ledger, List, MoneyInput, MoneyTxn, Movement, OpSummary, Party, PartyTotals, PLResponse, Product, ProductView,
   Purchase, PurchaseLineInput, ReportSummary, Sale, SaleInput, SaleQuote, ScanResult, StateCode, StatementLine, StockAdvice,
   StockSummary, UserRow, AIMessage, BillBusiness, ChatMode, KbDocument, AIUsage,
@@ -99,13 +99,13 @@ export const erp = {
 
 export const aiApi = {
   status: () => api<AIStatus>('GET', '/ai/status'),
-  conversations: () => api<{ items: ConversationSummary[] }>('GET', '/ai/conversations'),
-  conversation: (id: string) => api<{ conversation: Conversation; operations: Record<string, OpSummary> }>('GET', `/ai/conversations/${id}`),
-  send: (text: string, conversationId?: string, topic?: string, mode?: ChatMode) =>
-    api<{ conversationId: string; messages: AIMessage[]; operations: Record<string, OpSummary> }>('POST', '/ai/messages', { text, conversationId, topic, mode }),
-  rename: (id: string, title: string) => api<{ ok: boolean }>('PATCH', `/ai/conversations/${id}`, { title }),
-  removeConversation: (id: string) => api<void>('DELETE', `/ai/conversations/${id}`),
-  regenerate: (id: string) => api<{ conversationId: string; messages: AIMessage[]; operations: Record<string, OpSummary> }>('POST', `/ai/conversations/${id}/regenerate`, {}),
+  /** The person's one conversation (created on first use; the server decides whether it has started). */
+  chat: () => api<{ conversation: Chat; operations: Record<string, OpSummary> }>('GET', '/ai/chat'),
+  chatEarlier: (before?: number) => api<{ messages: AIMessage[]; nextBefore: number | null; operations: Record<string, OpSummary> }>('GET', `/ai/chat/earlier${qs({ before })}`),
+  /** clientId: one per message, reused when the same message is sent again after a failure (answered once) */
+  send: (text: string, mode: ChatMode, clientId: string) =>
+    api<{ conversationId: string; messages: AIMessage[]; operations: Record<string, OpSummary>; duplicate?: boolean }>('POST', '/ai/messages', { text, mode, clientId }),
+  regenerate: () => api<{ conversationId: string; messages: AIMessage[]; operations: Record<string, OpSummary> }>('POST', '/ai/chat/regenerate', {}),
   documents: () => api<{ items: KbDocument[] }>('GET', '/ai/documents'),
   usage: (days = 30) => api<AIUsage>('GET', `/ai/usage${qs({ days })}`),
   uploadDocument: (file: File, onProgress?: (pct: number) => void) => uploadWithProgress<KbDocument>('/ai/documents', 'file', file, onProgress),
@@ -113,11 +113,11 @@ export const aiApi = {
   deleteDocument: (id: string) => api<void>('DELETE', `/ai/documents/${id}`),
   /** Opens the PDF in a new tab at the cited page (fetched with the session token). */
   openDocument: (id: string, page?: number) => openPdf(`/ai/documents/${id}/file`, page),
-  transcribe: (audio: Blob, language?: string) => {
+  transcribe: (audio: Blob, language?: string, signal?: AbortSignal) => {
     const f = new FormData();
     f.append('audio', audio, `speech.${audio.type.includes('wav') ? 'wav' : audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'm4a' : 'webm'}`);
     if (language) f.append('language', language);
-    return api<{ text: string; language?: string }>('POST', '/ai/audio/transcribe', f);
+    return api<{ text: string; language?: string }>('POST', '/ai/audio/transcribe', f, undefined, signal);
   },
   operations: (status?: string, limit = 20) => api<{ items: OpSummary[] }>('GET', `/ai/operations${qs({ status, limit })}`),
   confirm: (id: string) => api<OpSummary>('POST', `/ai/operations/${id}/confirm`, {}),

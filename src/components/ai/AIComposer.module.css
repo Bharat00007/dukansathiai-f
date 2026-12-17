@@ -17,7 +17,8 @@
 .chipRed { background: var(--red-light); color: var(--red); }
 .chipBlue { background: var(--blue-light); color: var(--blue-deep); }
 .spacer { flex-grow: 1; }
-.listening { font-size: 15px; font-weight: 700; color: var(--orange-text); }
+.listening { font-size: 15px; font-weight: 700; color: var(--orange-text); display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cancelRec { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--blue-border); background: var(--white); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; }
 .mic, .send {
   width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer;
 }

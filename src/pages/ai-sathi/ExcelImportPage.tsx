@@ -66,7 +66,7 @@ function ImportStart() {
           <ErrorBanner error={upload.error} />
         </AIReply>
       </div>
-      <AIComposer placeholder="Drop your Excel or CSV file here…" onFiles={pick} onSend={(t) => navigate(ROUTES.aiAsk, { state: { prompt: t } })} />
+      <AIComposer placeholder="Drop your Excel or CSV file here…" onFiles={pick} onSend={(t) => navigate(ROUTES.aiSathi, { state: { prompt: t } })} />
     </>
   );
 }
@@ -300,7 +300,7 @@ function ImportJob({ id }: { id: string }) {
                 </div>
                 {!v.undone && <p className={s.confirmText}>Stock value, Dashboard and Reports are already updated. You can undo this import for the next 24 hours.</p>}
                 <div className={s.actions}>
-                  <Link to={v.kind === 'products' ? ROUTES.inventory : ROUTES.aiCustomers} className={cx(chat.btn, chat.primary)}>{v.kind === 'products' ? 'View updated inventory' : `Ask about your ${label}`}</Link>
+                  <Link to={v.kind === 'products' ? ROUTES.inventory : ROUTES.aiSathi} className={cx(chat.btn, chat.primary)}>{v.kind === 'products' ? 'View updated inventory' : `Ask about your ${label}`}</Link>
                   {r1.skipped > 0 && <button type="button" className={cx(chat.btn, chat.secondary)} onClick={() => skipped.mutate()}>Download skipped rows</button>}
                   {!v.undone && <button type="button" className={cx(chat.btn, chat.secondary)} disabled={undo.isPending} onClick={() => undo.mutate()}>Undo import</button>}
                 </div>
@@ -312,7 +312,7 @@ function ImportJob({ id }: { id: string }) {
       </div>
 
       <AIComposer placeholder="Ask about this import, or drop another file…"
-        onSend={(text) => navigate(ROUTES.aiAsk, { state: { prompt: text } })}
+        onSend={(text) => navigate(ROUTES.aiSathi, { state: { prompt: text } })}
         onFiles={(fs) => { const f = fs.find((x) => SHEET.test(x.name)); if (f) aiApi.startImport(f, v.kind).then((n) => navigate(`/ai-sathi/import/${n.operationId}`)); }} />
     </>
   );

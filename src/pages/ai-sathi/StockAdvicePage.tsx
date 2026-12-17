@@ -29,7 +29,7 @@ export function StockAdvicePage() {
       <div className={s.top}>
         <div><h1>What to order &amp; what's coming</h1><p>Based on your last {a.basedOnDays} days of sales.</p></div>
         <button type="button" className={cx(s.b, s.bBlue)} disabled={count === 0}
-          onClick={() => navigate(ROUTES.aiPurchases, { state: { prompt: `Order list: ${order.map((r) => `${r.name} ${qty(r.suggest)} ${r.unit}`).join(', ')}` } })}>
+          onClick={() => navigate(ROUTES.aiSathi, { state: { prompt: `Order list: ${order.map((r) => `${r.name} ${qty(r.suggest)} ${r.unit}`).join(', ')}` } })}>
           Order list · {count} items
         </button>
       </div>

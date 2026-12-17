@@ -5,6 +5,7 @@ export const ROUTES = {
   aiSathi: '/ai-sathi',
   aiImport: '/ai-sathi/import',
   aiImportJob: '/ai-sathi/import/:id',
+  /** AI Sathi has one conversation, at aiSathi. These older addresses only redirect there. */
   aiConversation: '/ai-sathi/c/:id',
   aiProducts: '/ai-sathi/products',
   aiCustomers: '/ai-sathi/customers',

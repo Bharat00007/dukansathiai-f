@@ -7,7 +7,7 @@ import s from './States.module.css';
 export function Loading({ label = 'Loading…', compact = false, lines = compact ? 2 : 4 }: { label?: string; compact?: boolean; lines?: number }) {
   // a skeleton in the shape of the content that is coming, with the words for screen readers and slow phones
   return (
-    <div role="status" aria-live="polite" className={cx(s.box, s.skeletonBox, compact && s.compact)}>
+    <div role="status" aria-live="polite" aria-busy="true" className={cx(s.box, s.skeletonBox, compact && s.compact)}>
       <span className={s.skeleton} aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => <span key={i} className={s.bone} style={{ width: `${[92, 76, 84, 60, 70][i % 5]}%` }} />)}
       </span>

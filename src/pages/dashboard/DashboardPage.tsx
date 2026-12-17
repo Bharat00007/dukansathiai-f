@@ -17,14 +17,14 @@ const STATUS_LABEL: Record<OpSummary['status'], string> = { awaiting_confirmatio
 const TONE: Record<string, string | undefined> = { receivables: 'orange', payables: 'red', profit: 'green' };
 const SUGGESTIONS: [string, string][] = [
   ['Import products from Excel', ROUTES.aiImport],
-  ['Add a new product', ROUTES.aiProducts],
-  ['Record a purchase', ROUTES.aiPurchases],
-  ['Who owes me money?', ROUTES.aiCustomers],
-  ['What was my profit last month?', ROUTES.aiAsk],
+  ['Add a new product', ROUTES.aiSathi],
+  ['Record a purchase', ROUTES.aiSathi],
+  ['Who owes me money?', ROUTES.aiSathi],
+  ['What was my profit last month?', ROUTES.aiSathi],
 ];
 
 export const opLink = (o: OpSummary) =>
-  o.kind.startsWith('import.') ? `/ai-sathi/import/${o.id}` : `/ai-sathi/c/${o.conversationId}`;
+  o.kind.startsWith('import.') ? `/ai-sathi/import/${o.id}` : ROUTES.aiSathi;
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -64,7 +64,7 @@ export function DashboardPage() {
           <button type="submit" className={s.askBtn}>Ask</button>
         </form>
         <div className={s.chips}>
-          {SUGGESTIONS.map(([label, to]) => <Link key={label} to={to} className={s.chip}>{label}</Link>)}
+          {SUGGESTIONS.map(([label, to]) => <Link key={label} to={to} state={to === ROUTES.aiSathi && label.endsWith('?') ? { prompt: label } : undefined} className={s.chip}>{label}</Link>)}
         </div>
       </section>
 
@@ -121,7 +121,7 @@ export function DashboardPage() {
             ))}
           </div>
           <div className={s.barLabels}>{series.points.map((p) => <span key={p.key}>{p.label}</span>)}</div>
-          <Link to={ROUTES.aiAsk} state={{ prompt: 'Why did my sales change this week?' }} className={s.whyLink}>Ask AI Sathi why sales changed →</Link>
+          <Link to={ROUTES.aiSathi} state={{ prompt: 'Why did my sales change this week?' }} className={s.whyLink}>Ask AI Sathi why sales changed →</Link>
         </section>
       </div>
 

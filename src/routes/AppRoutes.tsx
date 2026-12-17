@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { lazy, type ReactElement } from 'react';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AISathiLayout } from '@/layouts/AISathiLayout';
@@ -7,7 +7,6 @@ import { LoginPage } from '@/pages/authentication/LoginPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { useAuthStore } from '@/stores/authStore';
 import { ProtectedRoute } from './ProtectedRoute';
-const AISathiHomePage = lazy(() => import('@/pages/ai-sathi/AISathiHomePage').then((m) => ({ default: m.AISathiHomePage })));
 const ExcelImportPage = lazy(() => import('@/pages/ai-sathi/ExcelImportPage').then((m) => ({ default: m.ExcelImportPage })));
 const ConversationPage = lazy(() => import('@/pages/ai-sathi/ConversationPage').then((m) => ({ default: m.ConversationPage })));
 const ScanInvoicePage = lazy(() => import('@/pages/ai-sathi/ScanInvoicePage').then((m) => ({ default: m.ScanInvoicePage })));
@@ -26,6 +25,15 @@ const BusinessProfilePage = lazy(() => import('@/pages/business/BusinessProfileP
 
 // Each screen is its own chunk, downloaded the first time it is opened (login and the dashboard come with the app).
 
+/**
+ * Old AI Sathi addresses (one chat per topic, /ai-sathi/c/<id>) all open the person's one conversation,
+ * keeping a question passed along (and the documents mode for "ask your documents").
+ */
+function ToChat({ mode }: { mode?: 'pdf' }) {
+  const { state } = useLocation();
+  return <Navigate to={ROUTES.aiSathi} replace state={{ ...(state as object | null), ...(mode ? { mode } : {}) }} />;
+}
+
 /** Screens that show money, accounts or reports are for the owner; helpers are sent to billing. */
 function OwnerOnly({ children }: { children: ReactElement }) {
   const role = useAuthStore((st) => st.user?.role);
@@ -41,18 +49,18 @@ export function AppRoutes() {
           <Route index element={<Navigate to={ROUTES.dashboard} replace />} />
           <Route path={ROUTES.dashboard} element={<DashboardPage />} />
           <Route path={ROUTES.aiSathi} element={<AISathiLayout />}>
-            <Route index element={<AISathiHomePage />} />
+            <Route index element={<ConversationPage />} />
             <Route path={ROUTES.aiImport} element={<ExcelImportPage />} />
             <Route path={ROUTES.aiImportJob} element={<ExcelImportPage />} />
-            <Route path={ROUTES.aiConversation} element={<ConversationPage />} />
-            <Route path={ROUTES.aiProducts} element={<ConversationPage key="product" topic="product" />} />
-            <Route path={ROUTES.aiCustomers} element={<ConversationPage key="customer" topic="customer" />} />
-            <Route path={ROUTES.aiPurchases} element={<ConversationPage key="purchase" topic="purchase" />} />
-            <Route path={ROUTES.aiAsk} element={<ConversationPage key="ask" topic="ask" />} />
+            <Route path={ROUTES.aiConversation} element={<ToChat />} />
+            <Route path={ROUTES.aiProducts} element={<ToChat />} />
+            <Route path={ROUTES.aiCustomers} element={<ToChat />} />
+            <Route path={ROUTES.aiPurchases} element={<ToChat />} />
+            <Route path={ROUTES.aiAsk} element={<ToChat />} />
             <Route path={ROUTES.aiScan} element={<ScanInvoicePage />} />
             <Route path={ROUTES.aiAdvice} element={<StockAdvicePage />} />
             <Route path={ROUTES.aiDocuments} element={<DocumentsPage />} />
-            <Route path={ROUTES.aiDocsChat} element={<ConversationPage key="docs" topic="docs" />} />
+            <Route path={ROUTES.aiDocsChat} element={<ToChat mode="pdf" />} />
           </Route>
           <Route path={ROUTES.sales} element={<BillingPage />} />
           <Route path={ROUTES.invoice} element={<InvoicePage />} />

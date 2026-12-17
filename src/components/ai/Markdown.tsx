@@ -22,7 +22,7 @@ export const Markdown = memo(function Markdown({ text, citations = [], onCite }:
             if (m) {
               const c = citations.find((x) => x.n === Number(m[1]));
               return (
-                <button type="button" className={s.cite} title={c ? `${c.name}, page ${c.page}` : undefined} onClick={() => c && onCite?.(c)}>
+                <button type="button" className={s.cite} data-inline-target title={c ? `${c.name}, page ${c.page}` : undefined} onClick={() => c && onCite?.(c)}>
                   {children}
                 </button>
               );

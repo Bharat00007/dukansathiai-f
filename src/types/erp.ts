@@ -125,8 +125,15 @@ export interface AIMessage {
   id: string; role: 'user' | 'assistant'; operationId?: string; text: string; cardType?: string;
   cardData?: Record<string, unknown>; createdAt: string; citations?: Citation[]; mode?: ChatMode;
 }
-export interface Conversation { id: string; title: string; topic: string; mode?: ChatMode; messages: AIMessage[]; createdAt: string; updatedAt: string }
-export interface ConversationSummary { id: string; title: string; topic: string; mode?: ChatMode; updatedAt: string }
+/** The person's one AI Sathi conversation, as saved in MongoDB. */
+export interface Chat {
+  id: string; mode: ChatMode; updatedAt: string;
+  /** false until the first message: only then is the welcome screen shown */
+  started: boolean; startedAt?: string;
+  /** older messages were moved to the archive ("Show earlier messages") */
+  earlier: boolean;
+  messages: AIMessage[];
+}
 export interface AIStatus {
   connected: boolean; provider?: string; model?: string; readsDocuments: boolean;
   knowledge?: { embeddings: boolean; rerank: boolean; ocr: boolean; storage: string; maxUploadMb: number; maxPages: number } | null;

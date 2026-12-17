@@ -17,12 +17,7 @@ const SCREENS: [string, RegExp][] = [
   ['/ai-sathi/import', /Import/],
   ['/ai-sathi/stock-advice', /What to order/],
   ['/ai-sathi/scan-bill', /bill/i],
-  ['/ai-sathi/ask', /Ask about your business/],
-  ['/ai-sathi/products', /Products & stock/],
-  ['/ai-sathi/customers', /Customers & udhaar/],
-  ['/ai-sathi/purchases', /Suppliers & purchases/],
   ['/ai-sathi/documents', /Your documents/],
-  ['/ai-sathi/ask-documents', /Ask your documents/],
 ];
 
 /** Taps on touch devices, clicks with the mouse on laptops and desktops. */
@@ -31,7 +26,8 @@ const width = (page: Page) => page.viewportSize()!.width;
 
 async function settle(page: Page) {
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('[role=status]')).toHaveCount(0, { timeout: 20_000 });
+  // loading skeletons (aria-busy); other status notes, such as a chat's "✓ Done" lines, are content
+  await expect(page.locator('[role=status][aria-busy=true]')).toHaveCount(0, { timeout: 20_000 });
 }
 
 /** The page must fit the screen: nothing sticks out sideways (inner strips that scroll on purpose are allowed). */
@@ -52,12 +48,13 @@ async function horizontalOverflow(page: Page) {
 }
 
 /** Touch screens: buttons and inputs a thumb has to hit are at least 40px tall (44–48px is the aim).
- *  Laptops and desktops (mouse): at least 24px, the WCAG 2.2 minimum target size. */
+ *  Laptops and desktops (mouse): at least 24px, the WCAG 2.2 minimum target size.
+ *  Links inside a sentence (an answer's [1] source markers, data-inline-target) are WCAG's inline exception. */
 async function smallTargets(page: Page) {
   const min = test.info().project.use.hasTouch ? 40 : 24;
   return page.evaluate((min) =>
     [...document.querySelectorAll<HTMLElement>('#root button, #root input:not([type=checkbox]):not([type=radio]):not([type=file]), #root select')]
-      .filter((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && cs.visibility !== 'hidden' && r.height < min && !el.closest('label'); })
+      .filter((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && cs.visibility !== 'hidden' && r.height < min && !el.closest('label') && !el.hasAttribute('data-inline-target'); })
       .map((el) => `${(el.innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 24)} (${Math.round(el.getBoundingClientRect().height)}px)`)
       .slice(0, 5), min);
 }

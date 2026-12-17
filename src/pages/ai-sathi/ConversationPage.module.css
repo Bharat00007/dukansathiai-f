@@ -56,9 +56,11 @@
 }
 .actBtn:hover { color: var(--blue-deep); border-color: var(--blue-border); }
 .actBtn:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 1023px) { .actBtn { min-height: 44px; padding: 0 14px; } }
 @media (max-width: 599px) {
   .mode { flex: 1 1 auto; justify-content: center; padding: 0 10px; font-size: 14px; }
   .docsLink { margin-left: 0; }
   .sourceName { max-width: 130px; }
   .iconBtn { width: 40px; height: 40px; }
 }
+.earlier { align-self: center; }

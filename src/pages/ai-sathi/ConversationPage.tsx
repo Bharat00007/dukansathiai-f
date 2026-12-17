@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AIComposer } from '@/components/ai/AIComposer';
 import { ChatCard } from '@/components/ai/Cards';
@@ -9,21 +9,10 @@ import { Icon } from '@/components/ui/Icon';
 import { ErrorBanner, ErrorState, Loading } from '@/components/ui/States';
 import { ROUTES } from '@/constants/routes';
 import { aiApi } from '@/services/erpService';
-import type { AIMessage, ChatMode, Citation, OpSummary } from '@/types/erp';
+import type { AIMessage, Chat, ChatMode, Citation, OpSummary } from '@/types/erp';
 import { cx } from '@/utils/format';
-import { when } from '@/utils/money';
+import { Welcome } from './Welcome';
 import s from './ConversationPage.module.css';
-
-export type Topic = 'ask' | 'product' | 'customer' | 'purchase' | 'advice' | 'docs';
-
-const TOPICS: Record<Topic, { title: string; sub: string; examples: string[] }> = {
-  ask: { title: 'Ask about your business', sub: 'Sales, profit, GST and udhaar — answered from your own records', examples: ['How much did I sell today?', 'What was my profit last month?', 'Show my GST summary for this month', 'Which products sell the most?'] },
-  product: { title: 'Products & stock', sub: 'Add products, change prices, update stock', examples: ['Add Wireless Mouse, buy ₹250, sell ₹399, 50 in stock', 'Increase the stock of Parle-G by 20 packets', 'Change the price of Tata Salt to ₹30', 'Which products are running low?'] },
-  customer: { title: 'Customers & udhaar', sub: 'Add customers, see who owes you, record payments', examples: ['Who owes me money?', 'Add customer Rahul Traders, 9876543210, Nagpur', 'Sunita Patil paid ₹500 by UPI', 'What does Rahul Traders owe me?'] },
-  purchase: { title: 'Suppliers & purchases', sub: 'Add suppliers, record stock you bought, pay suppliers', examples: ['Add supplier ABC Distributors, 9822012345', 'Record a purchase of 100 Wireless Mouse at ₹250 from ABC Distributors', 'Show pending supplier payments', 'Paid ABC Distributors ₹5,000 by bank transfer'] },
-  advice: { title: 'Stock advice', sub: 'What to reorder and what sells slowly', examples: ['What should I reorder this week?', 'Which products sell slowly?'] },
-  docs: { title: 'Ask your documents', sub: 'Answers from your uploaded PDFs, with page links', examples: ['Summarise my supplier agreement', 'What is the return policy?', 'What are the payment terms?', 'मराठीत सांगा: परतावा धोरण काय आहे?'] },
-};
 
 const MODES: { k: ChatMode; label: string; hint: string }[] = [
   { k: 'general', label: 'Shop & general', hint: 'Your shop records and general help' },
@@ -32,53 +21,66 @@ const MODES: { k: ChatMode; label: string; hint: string }[] = [
 ];
 
 const SHEET = /\.(xlsx|xls|csv)$/i;
+const CHAT_KEY = ['ai', 'chat'] as const;
+type ChatData = { conversation: Chat; operations: Record<string, OpSummary> };
 
-export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
-  const { id } = useParams();
+/** One id per message: a message sent again after a failure keeps its id, so the server answers it only once. */
+const newClientId = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+
+/** Adds messages that aren't already shown (a retried message is never shown twice). */
+const withMessages = (old: ChatData | undefined, ms: AIMessage[], ops: Record<string, OpSummary>): ChatData | undefined => {
+  if (!old) return old;
+  const have = new Set(old.conversation.messages.map((m) => m.id));
+  return { conversation: { ...old.conversation, started: true, messages: [...old.conversation.messages, ...ms.filter((m) => !have.has(m.id))] }, operations: { ...old.operations, ...ops } };
+};
+
+/**
+ * AI Sathi: ONE continuous conversation per person, loaded from the server (MongoDB is the record, not the
+ * browser). The welcome screen shows only while the server says the conversation has not started.
+ */
+export function ConversationPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
   const state = (location.state ?? {}) as { prompt?: string; listen?: boolean; pickFile?: boolean; mode?: ChatMode };
+  const [chosenMode, setChosenMode] = useState<ChatMode | null>(state.mode ?? null);
   const [pending, setPending] = useState<string | null>(null);
   const [busyOp, setBusyOp] = useState<string | null>(null);
   const [fileError, setFileError] = useState<unknown>(null);
-  const [newMode, setNewMode] = useState<ChatMode>(state.mode ?? (topic === 'docs' ? 'pdf' : 'general'));
   const [copied, setCopied] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
   const [unsent, setUnsent] = useState<{ text: string; n: number } | null>(null);
+  const [older, setOlder] = useState<{ messages: AIMessage[]; operations: Record<string, OpSummary>; nextBefore: number | null } | null>(null);
+  const failed = useRef<{ text: string; clientId: string } | null>(null);
   const sentInitial = useRef(false);
+  const scrolled = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
 
-  const conv = useQuery({ queryKey: ['ai', 'conversation', id], queryFn: () => aiApi.conversation(id!), enabled: !!id });
+  // the conversation is fetched every time AI Sathi opens (cached copy shown meanwhile, never an empty welcome)
+  const conv = useQuery({ queryKey: CHAT_KEY, queryFn: aiApi.chat, staleTime: 0 });
   const status = useQuery({ queryKey: ['ai', 'status'], queryFn: aiApi.status, staleTime: 300_000 });
-  // the mode for the next question: the chat's saved mode (loaded below) unless the user switches it
-  const mode: ChatMode = newMode;
+  const mode: ChatMode = chosenMode ?? conv.data?.conversation.mode ?? 'general';
 
   const send = useMutation({
-    mutationFn: (text: string) => aiApi.send(text, id, id ? undefined : topic, mode),
-    onMutate: (text) => setPending(text),
+    mutationFn: (v: { text: string; clientId: string }) => aiApi.send(v.text, mode, v.clientId),
+    onMutate: (v) => setPending(v.text),
     onSettled: () => setPending(null),
-    // busy or rate-limited: the message goes back into the box so nothing typed is lost
-    onError: (_e, text) => setUnsent((u) => ({ text, n: (u?.n ?? 0) + 1 })),
+    // busy, rate-limited or offline: the message goes back into the box (with the same id) so nothing typed is lost
+    onError: (_e, v) => { failed.current = v; setUnsent((u) => ({ text: v.text, n: (u?.n ?? 0) + 1 })); },
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['ai'] });
-      if (!id) navigate(`/ai-sathi/c/${res.conversationId}`, { replace: false });
+      failed.current = null;
+      qc.setQueryData<ChatData>(CHAT_KEY, (old) => withMessages(old, res.messages, res.operations));
+      void qc.invalidateQueries({ queryKey: ['ai', 'operations'] });
     },
   });
+  const ask = (text: string) => {
+    const t = text.trim();
+    if (!t || send.isPending) return;
+    send.mutate({ text: t, clientId: failed.current?.text === t ? failed.current.clientId : newClientId() });
+  };
 
   const regen = useMutation({
-    mutationFn: () => aiApi.regenerate(id!),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['ai', 'conversation', id] }),
-  });
-
-  const rename = useMutation({
-    mutationFn: (title: string) => aiApi.rename(id!, title),
-    onSuccess: () => { setEditing(null); qc.invalidateQueries({ queryKey: ['ai'] }); },
-  });
-
-  const remove = useMutation({
-    mutationFn: () => aiApi.removeConversation(id!),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['ai', 'conversations'] }); navigate(ROUTES.aiSathi, { replace: true }); },
+    mutationFn: () => aiApi.regenerate(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAT_KEY }),
   });
 
   const act = useMutation({
@@ -90,8 +92,13 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
 
   const upload = useMutation({
     mutationFn: (f: File) => aiApi.startImport(f),
-    onSuccess: (v) => navigate(`/ai-sathi/import/${v.operationId}`),
+    onSuccess: (v) => { void qc.invalidateQueries({ queryKey: CHAT_KEY }); navigate(`/ai-sathi/import/${v.operationId}`); },
     onError: setFileError,
+  });
+
+  const earlier = useMutation({
+    mutationFn: () => aiApi.chatEarlier(older?.nextBefore ?? undefined),
+    onSuccess: (r) => setOlder((o) => ({ messages: [...r.messages, ...(o?.messages ?? [])], operations: { ...(o?.operations ?? {}), ...r.operations }, nextBefore: r.nextBefore })),
   });
 
   const openCite = useMutation({ mutationFn: (c: Citation) => aiApi.openDocument(c.documentId, c.page) });
@@ -103,27 +110,33 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
     else if (fs[0]) navigate(ROUTES.aiScan, { state: { file: fs[0] } });
   };
 
+  // a question typed on the dashboard, the top bar or another screen is asked here, once
   useEffect(() => {
     if (!sentInitial.current && state.prompt) {
       sentInitial.current = true;
-      send.mutate(state.prompt);
-      navigate(location.pathname, { replace: true, state: {} });
+      ask(state.prompt);
     }
+    if (state.prompt || state.mode) navigate(location.pathname, { replace: true, state: { listen: state.listen, pickFile: state.pickFile } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // an existing chat's mode comes from the server; switching it applies to the next question
-  useEffect(() => { if (conv.data?.conversation.mode) setNewMode(conv.data.conversation.mode); }, [conv.data?.conversation.id, conv.data?.conversation.mode]);
+  // open at the latest message; then follow new ones
+  useEffect(() => {
+    if (!conv.data) return;
+    bottom.current?.scrollIntoView({ behavior: scrolled.current ? 'smooth' : 'auto', block: 'end' });
+    scrolled.current = true;
+  }, [conv.data, pending]);
 
-  useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [conv.data, pending]);
-
-  const t = TOPICS[(conv.data?.conversation.topic as Topic) ?? topic] ?? TOPICS.ask;
-  const messages: AIMessage[] = conv.data?.conversation.messages ?? [];
-  const ops: Record<string, OpSummary> = conv.data?.operations ?? {};
+  const c = conv.data?.conversation;
+  const messages: AIMessage[] = [...(older?.messages ?? []), ...(c?.messages ?? [])];
+  const ops: Record<string, OpSummary> = { ...(older?.operations ?? {}), ...(conv.data?.operations ?? {}) };
   const groups = groupMessages(messages);
   const lastAi = [...groups].reverse().find((g) => g.role === 'assistant');
-  const canRegen = Boolean(id && lastAi && groups[groups.length - 1] === lastAi && !lastAi.items.some((m) => m.operationId));
+  const canRegen = Boolean(lastAi && groups[groups.length - 1] === lastAi && !lastAi.items.some((m) => m.operationId));
   const docsOk = status.data?.knowledge != null;
+  // the server decides: welcome only before the first message ever (not after a refresh, a new login or another device)
+  const showWelcome = Boolean(c && !c.started && !pending && !send.isSuccess);
+  const moreEarlier = Boolean(c?.earlier) && (older === null || older.nextBefore !== null);
 
   const copy = async (g: { items: AIMessage[] }) => {
     const text = g.items.map((m) => m.text).filter(Boolean).join('\n\n');
@@ -134,32 +147,18 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
     <>
       <header className={s.header}>
         <div className={s.headTitle}>
-          {editing != null ? (
-            <form className={s.renameForm} onSubmit={(e) => { e.preventDefault(); if (editing.trim()) rename.mutate(editing.trim()); }}>
-              <label htmlFor="convtitle" className="sr-only">Conversation name</label>
-              <input id="convtitle" value={editing} maxLength={80} autoFocus onChange={(e) => setEditing(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setEditing(null)} />
-              <button type="submit" className={cx(chat.btn, chat.primary)} disabled={rename.isPending}>Save</button>
-              <button type="button" className={cx(chat.btn, chat.secondary)} onClick={() => setEditing(null)}>Cancel</button>
-            </form>
-          ) : <h1>{conv.data?.conversation.title ?? t.title}</h1>}
-          <span>{conv.data ? `${t.title} · ${when(conv.data.conversation.updatedAt)}` : t.sub}</span>
+          <h1>AI Sathi</h1>
+          <span>Your intelligent business assistant</span>
         </div>
         <div className={s.headRight}>
           {status.data && !status.data.connected
             ? <Pill tone="wait">AI chat not connected</Pill>
             : <Pill tone="ok"><span className={s.readyDot} />Ready · English, हिंदी, मराठी</Pill>}
-          {id && conv.data && editing == null && (
-            <>
-              <button type="button" className={s.iconBtn} aria-label="Rename conversation" title="Rename" onClick={() => setEditing(conv.data!.conversation.title)}><Icon name="edit" size={18} /></button>
-              <button type="button" className={s.iconBtn} aria-label="Delete conversation" title="Delete"
-                onClick={() => { if (window.confirm('Delete this conversation? Changes you already confirmed stay saved.')) remove.mutate(); }}><Icon name="trash" size={18} /></button>
-            </>
-          )}
         </div>
-        {docsOk && (
+        {docsOk && !showWelcome && (
           <div className={s.modes} role="radiogroup" aria-label="Answer from">
             {MODES.map((m) => (
-              <button key={m.k} type="button" role="radio" aria-checked={mode === m.k} aria-label={m.label} aria-description={m.hint} title={m.hint} className={cx(s.mode, mode === m.k && s.modeOn)} onClick={() => setNewMode(m.k)}>
+              <button key={m.k} type="button" role="radio" aria-checked={mode === m.k} aria-label={m.label} aria-description={m.hint} title={m.hint} className={cx(s.mode, mode === m.k && s.modeOn)} onClick={() => setChosenMode(m.k)}>
                 {m.k === 'pdf' && <Icon name="file" size={16} />}{m.label}
               </button>
             ))}
@@ -168,27 +167,24 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
         )}
       </header>
 
-      <div className={s.thread}>
-        {id && conv.isLoading && <Loading label="Opening conversation…" />}
-        {id && conv.isError && <ErrorState error={conv.error} onRetry={() => conv.refetch()} />}
+      {conv.isPending && <div className={s.thread}><Loading label="Opening your conversation…" /></div>}
+      {conv.isError && !c && <div className={s.thread}><ErrorState error={conv.error} onRetry={() => conv.refetch()} /></div>}
 
-        {!id && (
-          <div className={s.intro}>
-            <div className={chat.aiRow}>
-              <span className={chat.aiAvatar} aria-hidden="true"><Icon name="sparkle" size={22} /></span>
-              <div className={chat.aiBody}>
-                <span>{mode === 'pdf'
-                  ? 'Ask about your uploaded PDFs. I answer only from them and link each answer to its page.'
-                  : 'Tell me what you need. I’ll use your shop’s records and always ask before changing anything.'}</span>
-                <div className={s.examples}>
-                  {(mode === 'general' ? t : TOPICS.docs).examples.map((e) => <button key={e} type="button" className={cx(chat.btn, chat.secondary)} onClick={() => send.mutate(e)} disabled={send.isPending}>{e}</button>)}
-                </div>
-                {topic === 'purchase' && <Link className={s.link} to={ROUTES.aiScan}>Have a supplier bill? Scan it instead →</Link>}
-              </div>
-            </div>
-          </div>
+      {showWelcome && (
+        <>
+          <Welcome onAsk={ask} onFiles={files} busy={send.isPending || upload.isPending} />
+          {upload.isPending && <Loading compact label="Reading your file…" />}
+          <ErrorBanner error={send.error ?? upload.error} />
+        </>
+      )}
+
+      {c && !showWelcome && (
+      <div className={s.thread} aria-label="Your conversation with AI Sathi">
+        {moreEarlier && (
+          <button type="button" className={cx(chat.btn, chat.secondary, s.earlier)} onClick={() => earlier.mutate()} disabled={earlier.isPending}>
+            {earlier.isPending ? 'Loading earlier messages…' : 'Show earlier messages'}
+          </button>
         )}
-
         {groups.map((g) =>
           g.role === 'user' ? (
             g.items.map((m) => m.cardType === 'file'
@@ -244,14 +240,15 @@ export function ConversationPage({ topic = 'ask' }: { topic?: Topic }) {
             </div>
           </>
         )}
-        <ErrorBanner error={send.error ?? act.error ?? regen.error ?? rename.error ?? remove.error ?? openCite.error ?? fileError} />
+        <ErrorBanner error={send.error ?? act.error ?? regen.error ?? openCite.error ?? earlier.error ?? fileError} />
         {upload.isPending && <Loading compact label="Reading your file…" />}
         <div ref={bottom} />
       </div>
+      )}
 
       <AIComposer
         placeholder={mode === 'pdf' ? 'Ask about your documents…' : undefined}
-        onSend={(text) => send.mutate(text)} onFiles={mode === 'pdf' ? undefined : files} busy={send.isPending || regen.isPending}
+        onSend={ask} onFiles={mode === 'pdf' ? undefined : files} busy={send.isPending || regen.isPending}
         autoListen={state.listen} autoPick={state.pickFile} serverVoice={Boolean(status.data?.speech?.connected)} showChips={mode !== 'pdf'} restore={unsent}
       />
     </>

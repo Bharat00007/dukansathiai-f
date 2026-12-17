@@ -2,11 +2,6 @@
   width: 100%; min-height: 100%; background: var(--white); border-right: 1px solid var(--border);
   padding: 20px 16px; display: flex; flex-direction: column; gap: 18px; color: var(--text);
 }
-.newConv {
-  min-height: 50px; border-radius: 14px; background: var(--orange); color: var(--text); text-decoration: none;
-  font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;
-}
-.newConv:hover { color: var(--text); }
 .group { display: flex; flex-direction: column; gap: 4px; }
 .heading { margin: 0 0 6px 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
 .conv {

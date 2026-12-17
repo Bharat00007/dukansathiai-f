@@ -71,7 +71,7 @@ export function ProfitLossPage() {
                 </div>
                 <div className={s.btns}>
                   <button type="button" className={s.small} onClick={() => dl.mutate('pdf')}>Download sales PDF</button>
-                  <Link to={ROUTES.aiAsk} state={{ prompt: 'Why did my profit change this month?' }} className={s.small} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Ask AI Sathi why</Link>
+                  <Link to={ROUTES.aiSathi} state={{ prompt: 'Why did my profit change this month?' }} className={s.small} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Ask AI Sathi why</Link>
                 </div>
                 <ErrorBanner error={dl.error} />
               </section>

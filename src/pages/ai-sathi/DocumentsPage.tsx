@@ -77,7 +77,7 @@ export function DocumentsPage() {
           <h1>Your documents</h1>
           <span>PDFs AI Sathi can answer from — price lists, supplier agreements, policies, manuals</span>
         </div>
-        {ready > 0 && <Link to={ROUTES.aiDocsChat} className={cx(chat.btn, chat.primary)}><Icon name="sparkle" size={18} />Ask your documents</Link>}
+        {ready > 0 && <Link to={ROUTES.aiSathi} state={{ mode: 'pdf' }} className={cx(chat.btn, chat.primary)}><Icon name="sparkle" size={18} />Ask your documents</Link>}
       </header>
 
       {owner && (
