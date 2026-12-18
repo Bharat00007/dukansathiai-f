@@ -9,9 +9,10 @@ import { check } from '@/utils/validation';
 import { Empty, ErrorBanner, ErrorState, Loading } from '@/components/ui/States';
 import { ROUTES } from '@/constants/routes';
 import { erp } from '@/services/erpService';
-import type { Movement, ProductView, StockStatus } from '@/types/erp';
+import { ApiError } from '@/types/api';
+import type { Movement, Product, ProductView, StockStatus } from '@/types/erp';
 import { cx } from '@/utils/format';
-import { fmtDateTime, fmtTime, isoDay, money, qty } from '@/utils/money';
+import { fmtDateTime, fmtTime, isoDay, money, qty, toPaise } from '@/utils/money';
 import s from './InventoryPage.module.css';
 
 type Filter = '' | StockStatus;
@@ -23,6 +24,8 @@ export function InventoryPage() {
   const [limit, setLimit] = useState(50);
   const [dialog, setDialog] = useState<{ kind: Kind; product?: ProductView } | null>(null);
   const [history, setHistory] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<Product | null>(null);
 
   const dq = useDebounced(q.trim());
   const sum = useQuery({ queryKey: ['stock', 'summary'], queryFn: erp.stockSummary });
@@ -44,11 +47,14 @@ export function InventoryPage() {
       <div className={s.top}>
         <h1>What's in my shop</h1>
         <div className={s.btns}>
+          <button type="button" className={cx(s.b, s.new)} onClick={() => { setAdded(null); setAdding(true); }}><Icon name="plus" strokeWidth={2.5} />Add New Item</button>
           <button type="button" className={cx(s.b, s.in)} onClick={() => setDialog({ kind: 'in' })}><Icon name="plus" strokeWidth={2.5} />Stock In</button>
           <button type="button" className={cx(s.b, s.out)} onClick={() => setDialog({ kind: 'out' })}><span aria-hidden="true">−</span>Stock Out</button>
           <button type="button" className={cx(s.b, s.adj)} onClick={() => setDialog({ kind: 'adjust' })}>Adjust Count</button>
         </div>
       </div>
+
+      {added && <div role="status" className={s.added}>✓ {added.name} added · {qty(added.stockQty)} {added.unit} in stock.</div>}
 
       <Link to={ROUTES.aiImport} className={s.ai}>
         <span className={s.aiIcon}><Icon name="sparkles" /></span>
@@ -72,8 +78,8 @@ export function InventoryPage() {
           {list.isLoading && <Loading compact />}
           {list.isError && <ErrorState compact error={list.error} onRetry={() => list.refetch()} />}
           {list.data?.items.length === 0 && (
-            <Empty compact title={q || filter ? 'Nothing here' : 'No products yet'} action={!q && !filter ? <Link to={ROUTES.aiImport}>Import your product list →</Link> : undefined}>
-              {q || filter ? 'No product matches this view.' : 'Import your Excel list or ask AI Sathi to add products.'}
+            <Empty compact title={q || filter ? 'Nothing here' : 'No products yet'} action={!q && !filter ? <><button type="button" className={s.addBtn} onClick={() => setAdding(true)}>+ Add your first item</button><Link to={ROUTES.aiImport}>Import your product list →</Link></> : undefined}>
+              {q || filter ? 'No product matches this view.' : 'Add items one by one, import your Excel list, or ask AI Sathi to add them.'}
             </Empty>
           )}
           {list.data?.items.map((p) => <ProductRow key={p.id} p={p} onAdd={() => setDialog({ kind: 'in', product: p })} />)}
@@ -92,6 +98,7 @@ export function InventoryPage() {
       </div>
 
       {dialog && <StockDialog kind={dialog.kind} product={dialog.product} onClose={() => setDialog(null)} />}
+      {adding && <NewItemDialog onClose={() => setAdding(false)} onAdded={(p) => { setAdding(false); setAdded(p); }} />}
       {history && <HistoryDialog onClose={() => setHistory(false)} />}
     </main>
   );
@@ -192,6 +199,92 @@ function StockDialog({ kind: initial, product, onClose }: { kind: Kind; product?
           </div>
         </form>
       )}
+    </Modal>
+  );
+}
+
+const UNITS = ['piece', 'packet', 'kg', 'gram', 'litre', 'ml', 'box', 'bag', 'bottle', 'dozen', 'metre'];
+const GST_RATES = [0, 0.25, 3, 5, 18, 40];
+type ItemField = 'name' | 'stock' | 'price' | 'cost' | 'gst' | 'min' | 'category';
+
+/** One new product with the stock already in the shop. The server records that stock as "Opening stock". */
+function NewItemDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (p: Product) => void }) {
+  const qc = useQueryClient();
+  const [v, setV] = useState({ name: '', stock: '', unit: 'piece', price: '', cost: '', gst: '', min: '', category: '' });
+  const fe = useFieldErrors<ItemField>();
+  const cats = useQuery({ queryKey: ['products', 'categories'], queryFn: erp.categories });
+  const save = useMutation({
+    mutationFn: () => erp.createProduct({
+      name: v.name.trim(), unit: v.unit, openingStock: Number(v.stock), sellingPrice: toPaise(Number(v.price)), purchasePrice: toPaise(Number(v.cost || 0)),
+      gstRate: Number(v.gst), minStock: Number(v.min || 0), category: v.category.trim() || undefined,
+    }),
+    onSuccess: (p) => { void qc.invalidateQueries(); onAdded(p); },
+  });
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => { setV((x) => ({ ...x, [k]: e.target.value })); if (k !== 'unit') fe.clear(k); if (save.error) save.reset(); };
+  const submit = () => {
+    if (save.isPending) return;
+    if (fe.run({
+      name: check.text(v.name, 'the item name'),
+      stock: check.quantity(v.stock, true),
+      price: check.amount(v.price, { label: 'the selling price' }),
+      cost: check.amount(v.cost, { required: false, allowZero: true, label: 'the purchase price' }),
+      gst: v.gst === '' ? 'Choose the GST rate.' : '',
+      min: v.min.trim() ? check.quantity(v.min, true) : '',
+      category: v.category.trim().length > 60 ? 'Keep the category under 60 characters.' : '',
+    })) save.mutate();
+  };
+  const num = { className: form.input, type: 'number', inputMode: 'decimal', min: '0', step: 'any' } as const;
+  return (
+    <Modal title="Add New Item" onClose={onClose}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} className={s.newForm}>
+        <label className={form.field}>Item name
+          <input className={form.input} maxLength={120} autoComplete="off" placeholder="e.g. Tata Salt 1 kg" value={v.name} onChange={set('name')} {...fe.field('name')} />
+          {fe.msg('name')}
+        </label>
+        <div className={s.pair}>
+          <label className={form.field}>Stock now
+            <input {...num} placeholder="e.g. 20" value={v.stock} onChange={set('stock')} {...fe.field('stock')} />
+            {fe.msg('stock')}
+          </label>
+          <label className={form.field}>Unit
+            <select className={form.select} value={v.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
+          </label>
+        </div>
+        <div className={s.pair}>
+          <label className={form.field}>Selling price (₹)
+            <input {...num} placeholder="With GST" value={v.price} onChange={set('price')} {...fe.field('price')} />
+            {fe.msg('price')}
+          </label>
+          <label className={form.field}>Purchase price (₹)
+            <input {...num} placeholder="Optional" value={v.cost} onChange={set('cost')} {...fe.field('cost')} />
+            {fe.msg('cost')}
+          </label>
+        </div>
+        <div className={s.pair}>
+          <label className={form.field}>GST rate
+            <select className={form.select} value={v.gst} onChange={set('gst')} {...fe.field('gst')}>
+              <option value="">Choose</option>
+              {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+            </select>
+            {fe.msg('gst')}
+          </label>
+          <label className={form.field}>Warn below
+            <input {...num} placeholder="Optional" value={v.min} onChange={set('min')} {...fe.field('min')} />
+            {fe.msg('min')}
+          </label>
+        </div>
+        <label className={form.field}>Category (optional)
+          <input className={form.input} maxLength={60} list="item-categories" autoComplete="off" placeholder="e.g. Grocery" value={v.category} onChange={set('category')} {...fe.field('category')} />
+          <datalist id="item-categories">{cats.data?.items.map((c) => <option key={c.name} value={c.name} />)}</datalist>
+          {fe.msg('category')}
+        </label>
+        <ErrorBanner error={save.error} />
+        {save.error instanceof ApiError && save.error.code === 'product_exists' && <div className={form.hint}>To add more of an item you already have, close this and use Stock In.</div>}
+        <div className={form.actions}>
+          <button type="button" className={form.secondary} onClick={onClose}>Cancel</button>
+          <button type="submit" className={form.primary} disabled={save.isPending} aria-busy={save.isPending || undefined}>{save.isPending ? 'Saving…' : 'Save Item'}</button>
+        </div>
+      </form>
     </Modal>
   );
 }

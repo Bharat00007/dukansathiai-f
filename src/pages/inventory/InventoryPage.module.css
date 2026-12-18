@@ -3,6 +3,7 @@
 .top h1 { margin: 0; font-size: 32px; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .b { min-height: 54px; padding: 0 20px; border-radius: 14px; border: 0; font: inherit; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.new { background: var(--blue-deep); color: var(--white); }
 .in { background: var(--green); color: var(--white); }
 .out { background: var(--orange); color: var(--text); }
 .adj { border: 2px solid var(--blue-border); background: var(--white); color: var(--blue-deep); }
@@ -44,6 +45,9 @@
 .mvText div:first-child { font-weight: 600; font-size: 16px; }
 .mvText div:last-child { font-size: 14px; color: var(--muted); }
 .more { margin-top: 8px; font-size: 16px; font-weight: 700; background: none; border: 0; color: var(--blue-deep); text-align: left; cursor: pointer; padding: 0; }
+.added { padding: 12px 16px; border-radius: 12px; background: var(--green-light); color: var(--green); font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.newForm { display: flex; flex-direction: column; gap: 14px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .pager { display: flex; justify-content: center; padding: 12px 0; }
 
 .card, .b, .addBtn, .aiBtn { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
@@ -52,6 +56,7 @@
   .top h1 { font-size: 26px; }
   .btns { width: 100%; }
   .b { flex: 1 1 100px; justify-content: center; min-height: 50px; padding: 0 12px; font-size: 16px; }
+  .new { flex-basis: 100%; }
   .ai { padding: 16px; gap: 12px; }
   .aiBtn { flex: 1 1 100%; justify-content: center; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
