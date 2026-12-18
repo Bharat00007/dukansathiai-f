@@ -36,6 +36,7 @@
 .r { text-align: right !important; }
 .in { color: var(--green); font-weight: 700; }
 .out { color: var(--red); font-weight: 700; }
+.warn { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--orange-light); color: var(--orange-text); font-weight: 600; }
 .lines { display: flex; flex-direction: column; font-size: 18px; }
 .line { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-row); }
 .line > :last-child { text-align: right; }

@@ -43,7 +43,7 @@ export function ConversationPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
-  const state = (location.state ?? {}) as { prompt?: string; listen?: boolean; pickFile?: boolean; mode?: ChatMode };
+  const state = (location.state ?? {}) as { prompt?: string; pickFile?: boolean; mode?: ChatMode };
   const [chosenMode, setChosenMode] = useState<ChatMode | null>(state.mode ?? null);
   const [pending, setPending] = useState<string | null>(null);
   const [busyOp, setBusyOp] = useState<string | null>(null);
@@ -123,7 +123,7 @@ export function ConversationPage() {
       sentInitial.current = true;
       ask(state.prompt);
     }
-    if (state.prompt || state.mode) navigate(location.pathname, { replace: true, state: { listen: state.listen, pickFile: state.pickFile } });
+    if (state.prompt || state.mode) navigate(location.pathname, { replace: true, state: { pickFile: state.pickFile } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -255,24 +255,32 @@ export function ConversationPage() {
             <div className={chat.userMsg}>{pending}</div>
             <div className={chat.aiRow}>
               <span className={chat.aiAvatar} aria-hidden="true"><Icon name="sparkle" size={22} /></span>
-              <div role="status" className={s.thinking}><span className={chat.dot} /><span className={chat.dot} /><span className={chat.dot} />{mode === 'general' ? 'Checking your records…' : 'Reading your documents…'}</div>
+              <div role="status" className={s.thinking}><span className={chat.dot} /><span className={chat.dot} /><span className={chat.dot} /><Waiting text={mode === 'general' ? 'Checking your records…' : 'Reading your documents…'} /></div>
             </div>
           </>
         )}
         {sendProblem && <div role="alert" className={s.problem}><strong>{sendProblem.title}.</strong> {sendProblem.text}</div>}
         {actionProblem && <div role="alert" className={s.problem}><strong>{actionProblem.title}.</strong> {actionProblem.text}</div>}
         {upload.isPending && <Loading compact label="Reading your file…" />}
-        <div ref={bottom} />
       </div>
       )}
 
       <AIComposer
         placeholder={mode === 'pdf' ? 'Ask about your documents…' : undefined}
         onSend={ask} onFiles={mode === 'pdf' ? undefined : files} busy={send.isPending || regen.isPending}
-        autoListen={state.listen} autoPick={state.pickFile} serverVoice={Boolean(status.data?.speech?.connected)} showChips={mode !== 'pdf'} restore={unsent}
+        autoPick={state.pickFile} showChips={mode !== 'pdf'} restore={unsent}
       />
+      {/* after the message box: on phones the box floats over the end of the conversation and would cover the newest message */}
+      {showThread && <div ref={bottom} />}
     </>
   );
+}
+
+/** What AI Sathi is doing; after 10 seconds it says the answer is still on its way (the AI service may be busy). */
+function Waiting({ text }: { text: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 10_000); return () => clearTimeout(t); }, []);
+  return <>{slow ? 'Still working on it…' : text}</>;
 }
 
 /** Consecutive messages from the same side are shown together. */

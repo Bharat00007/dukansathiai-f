@@ -166,4 +166,4 @@ export interface ImportView {
   result?: { created?: number; updated?: number; skipped?: number; unitsAdded?: number; failed?: string[] }; undone: boolean;
   createdAt: string; completedAt?: string;
 }
-export interface ScanResult { conversationId: string; operationId: string; purchase: Purchase; unclear: { index: number; note: string }[]; printedTotal: Paise }
+export interface ScanResult { conversationId: string; operationId: string; purchase: Purchase; unclear: { index: number; note: string }[]; /** things about the whole bill to check */ warnings?: string[]; printedTotal: Paise }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { ErrorBanner, Loading } from '@/components/ui/States';
 import { aiApi } from '@/services/erpService';
 import { AIComposer } from '@/components/ai/AIComposer';
@@ -36,13 +36,12 @@ export function AISathiHomePage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const location = useLocation();
-  const state = (location.state ?? {}) as { prompt?: string; listen?: boolean; pickFile?: boolean };
+  const state = (location.state ?? {}) as { prompt?: string; pickFile?: boolean };
   // a question typed in the top bar or on the dashboard opens a conversation straight away
   useEffect(() => {
     if (state.prompt) navigate(ROUTES.aiAsk, { replace: true, state: { prompt: state.prompt } });
   }, [state.prompt, navigate]);
 
-  const status = useQuery({ queryKey: ['ai', 'status'], queryFn: aiApi.status, staleTime: 300_000 });
   const upload = useMutation({
     mutationFn: (f: File) => aiApi.startImport(f),
     onSuccess: (v) => navigate(`/ai-sathi/import/${v.operationId}`),
@@ -108,7 +107,7 @@ export function AISathiHomePage() {
         </section>
       </div>
 
-      <AIComposer onFiles={handleFiles} onSend={(text) => navigate(ROUTES.aiAsk, { state: { prompt: text } })} autoListen={state.listen} autoPick={state.pickFile} busy={upload.isPending} serverVoice={Boolean(status.data?.speech?.connected)} />
+      <AIComposer onFiles={handleFiles} onSend={(text) => navigate(ROUTES.aiAsk, { state: { prompt: text } })} autoPick={state.pickFile} busy={upload.isPending} />
     </>
   );
 }

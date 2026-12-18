@@ -15,7 +15,6 @@ import s from '../common/Screen.module.css';
 
 const TYPES: Record<string, string> = { kirana_grocery: 'Kirana / Grocery', general_store: 'General Store', wholesale: 'Wholesale', medical_other: 'Medical / Other' };
 const TOGGLES: [keyof BusinessSettings, string, string][] = [
-  ['aiVoice', 'Voice input', 'Speak to AI Sathi instead of typing'],
   ['aiReadFiles', 'Read Excel, PDF and photos', 'Let AI Sathi read files you upload'],
   ['aiDailyInsights', 'Daily tips', 'Low stock, udhaar and sales tips on the dashboard'],
   ['whatsappSummary', 'WhatsApp summary', 'Show a “Send on WhatsApp” summary after each bill'],

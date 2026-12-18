@@ -40,9 +40,8 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         <span className={s.aiIcon}><Icon name="sparkles" size={24} /></span>
         <span className={s.aiText}>
           <span className={s.aiTitle}>AI Sathi</span>
-          <span className={s.aiSub}>Type, upload or speak</span>
+          <span className={s.aiSub}>Ask or upload a file</span>
         </span>
-        <Icon name="micSmall" size={20} />
       </Link>
 
       <div className={s.list}>

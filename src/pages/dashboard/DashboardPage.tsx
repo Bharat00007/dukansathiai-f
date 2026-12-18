@@ -54,13 +54,12 @@ export function DashboardPage() {
       <section aria-labelledby="askai" className={s.ask}>
         <div className={s.askHead}>
           <span className={s.askIcon}><Icon name="sparkles" size={28} /></span>
-          <div className={s.askTitle}><h2 id="askai">Ask AI Sathi anything about your business</h2><span>Type, speak, or drop an Excel, PDF or photo</span></div>
+          <div className={s.askTitle}><h2 id="askai">Ask AI Sathi anything about your business</h2><span>Type a question, or add an Excel, PDF or photo</span></div>
         </div>
         <form className={s.askBox} onSubmit={ask}>
           <label htmlFor="dashask" className="sr-only">Ask AI Sathi</label>
           <input id="dashask" type="text" placeholder="e.g. “Add 20 packets of Parle-G to stock” or “Who owes me money?”" value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button type="button" aria-label="Upload a file" className={s.askTool} onClick={() => navigate(ROUTES.aiSathi, { state: { pickFile: true } })}><Icon name="paperclip" /></button>
-          <button type="button" aria-label="Speak" className={s.askTool} onClick={() => navigate(ROUTES.aiSathi, { state: { listen: true } })}><Icon name="mic" /></button>
           <button type="submit" className={s.askBtn}>Ask</button>
         </form>
         <div className={s.chips}>

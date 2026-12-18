@@ -113,12 +113,6 @@ export const aiApi = {
   deleteDocument: (id: string) => api<void>('DELETE', `/ai/documents/${id}`),
   /** Opens the PDF in a new tab at the cited page (fetched with the session token). */
   openDocument: (id: string, page?: number) => openPdf(`/ai/documents/${id}/file`, page),
-  transcribe: (audio: Blob, language?: string, signal?: AbortSignal) => {
-    const f = new FormData();
-    f.append('audio', audio, `speech.${audio.type.includes('wav') ? 'wav' : audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'm4a' : 'webm'}`);
-    if (language) f.append('language', language);
-    return api<{ text: string; language?: string }>('POST', '/ai/audio/transcribe', f, undefined, signal);
-  },
   operations: (status?: string, limit = 20) => api<{ items: OpSummary[] }>('GET', `/ai/operations${qs({ status, limit })}`),
   confirm: (id: string) => api<OpSummary>('POST', `/ai/operations/${id}/confirm`, {}),
   cancel: (id: string) => api<OpSummary>('POST', `/ai/operations/${id}/cancel`, {}),

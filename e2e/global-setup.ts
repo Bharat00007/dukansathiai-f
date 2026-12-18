@@ -23,7 +23,7 @@ export default async function globalSetup(config: FullConfig) {
     const auth = { Authorization: `Bearer ${token}` };
     const list = (await (await page.request.get(`${baseURL}/api/v1/products?limit=1`, { headers: auth })).json()) as { items?: unknown[] };
     if (!list.items?.length) await page.request.post(`${baseURL}/api/v1/products`, { headers: auth, data: { name: 'E2E Test Biscuit', sellingPrice: 1000, purchasePrice: 800, gstRate: 5, openingStock: 50 } });
-    // the voice test says "add ten packets of Tata Salt to my stock": the test shop needs that product (once)
+    // the chat test says "add 10 packets of Tata Salt to my stock": the test shop needs that product (once)
     const salt = (await (await page.request.get(`${baseURL}/api/v1/products?q=Tata%20Salt&limit=1`, { headers: auth })).json()) as { items?: unknown[] };
     if (!salt.items?.length) await page.request.post(`${baseURL}/api/v1/products`, { headers: auth, data: { name: 'Tata Salt 1 kg', sellingPrice: 2800, purchasePrice: 2400, gstRate: 5, openingStock: 20, unit: 'pcs' } });
   }
