@@ -34,11 +34,11 @@ export function errorMessage(e: unknown): string {
   return 'Something went wrong. Please try again.';
 }
 
-export function ErrorState({ error, onRetry, compact = false }: { error: unknown; onRetry?: () => void; compact?: boolean }) {
+export function ErrorState({ error, onRetry, compact = false, title, text }: { error: unknown; onRetry?: () => void; compact?: boolean; title?: string; text?: string }) {
   return (
     <div role="alert" className={cx(s.box, s.error, compact && s.compact)}>
-      <strong className={s.title}>Couldn’t load this</strong>
-      <span className={s.text}>{errorMessage(error)}</span>
+      <strong className={s.title}>{title ?? 'Couldn’t load this'}</strong>
+      <span className={s.text}>{text ?? errorMessage(error)}</span>
       {onRetry && <button type="button" className={s.retry} onClick={onRetry}>Try again</button>}
     </div>
   );

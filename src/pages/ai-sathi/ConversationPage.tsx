@@ -11,6 +11,7 @@ import { ROUTES } from '@/constants/routes';
 import { aiApi } from '@/services/erpService';
 import type { AIMessage, Chat, ChatMode, Citation, OpSummary } from '@/types/erp';
 import { cx } from '@/utils/format';
+import { aiProblem } from '@/utils/aiProblem';
 import { Welcome } from './Welcome';
 import s from './ConversationPage.module.css';
 
@@ -49,6 +50,8 @@ export function ConversationPage() {
   const [fileError, setFileError] = useState<unknown>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [unsent, setUnsent] = useState<{ text: string; n: number } | null>(null);
+  // replies that arrived while the conversation itself couldn't be loaded: shown, never dropped
+  const [unloaded, setUnloaded] = useState<{ messages: AIMessage[]; operations: Record<string, OpSummary> }>({ messages: [], operations: {} });
   const [older, setOlder] = useState<{ messages: AIMessage[]; operations: Record<string, OpSummary>; nextBefore: number | null } | null>(null);
   const failed = useRef<{ text: string; clientId: string } | null>(null);
   const sentInitial = useRef(false);
@@ -68,7 +71,11 @@ export function ConversationPage() {
     onError: (_e, v) => { failed.current = v; setUnsent((u) => ({ text: v.text, n: (u?.n ?? 0) + 1 })); },
     onSuccess: (res) => {
       failed.current = null;
-      qc.setQueryData<ChatData>(CHAT_KEY, (old) => withMessages(old, res.messages, res.operations));
+      if (qc.getQueryData<ChatData>(CHAT_KEY)) qc.setQueryData<ChatData>(CHAT_KEY, (old) => withMessages(old, res.messages, res.operations));
+      else {
+        setUnloaded((u) => ({ messages: [...u.messages, ...res.messages.filter((m) => !u.messages.some((x) => x.id === m.id))], operations: { ...u.operations, ...res.operations } }));
+        void conv.refetch(); // the conversation may load now
+      }
       void qc.invalidateQueries({ queryKey: ['ai', 'operations'] });
     },
   });
@@ -128,14 +135,21 @@ export function ConversationPage() {
   }, [conv.data, pending]);
 
   const c = conv.data?.conversation;
-  const messages: AIMessage[] = [...(older?.messages ?? []), ...(c?.messages ?? [])];
-  const ops: Record<string, OpSummary> = { ...(older?.operations ?? {}), ...(conv.data?.operations ?? {}) };
+  const loadedIds = new Set(c?.messages.map((m) => m.id) ?? []);
+  const messages: AIMessage[] = [...(older?.messages ?? []), ...(c?.messages ?? []), ...unloaded.messages.filter((m) => !loadedIds.has(m.id))];
+  const ops: Record<string, OpSummary> = { ...(older?.operations ?? {}), ...unloaded.operations, ...(conv.data?.operations ?? {}) };
   const groups = groupMessages(messages);
   const lastAi = [...groups].reverse().find((g) => g.role === 'assistant');
   const canRegen = Boolean(lastAi && groups[groups.length - 1] === lastAi && !lastAi.items.some((m) => m.operationId));
   const docsOk = status.data?.knowledge != null;
   // the server decides: welcome only before the first message ever (not after a refresh, a new login or another device)
   const showWelcome = Boolean(c && !c.started && !pending && !send.isSuccess);
+  // the conversation couldn't be loaded at all, or a refresh failed while an older copy is shown
+  const loadProblem = conv.isError ? aiProblem(conv.error, 'load') : null;
+  const sendProblem = send.error ? aiProblem(send.error, 'send') : null;
+  const actionError = act.error ?? regen.error ?? openCite.error ?? earlier.error ?? fileError;
+  const actionProblem = actionError ? aiProblem(actionError, 'action') : null;
+  const showThread = !showWelcome && !conv.isPending;
   const moreEarlier = Boolean(c?.earlier) && (older === null || older.nextBefore !== null);
 
   const copy = async (g: { items: AIMessage[] }) => {
@@ -167,19 +181,24 @@ export function ConversationPage() {
         )}
       </header>
 
-      {conv.isPending && <div className={s.thread}><Loading label="Opening your conversation…" /></div>}
-      {conv.isError && !c && <div className={s.thread}><ErrorState error={conv.error} onRetry={() => conv.refetch()} /></div>}
+      {conv.isPending && <div className={s.thread}><Loading compact label="Opening your conversation…" /></div>}
 
       {showWelcome && (
         <>
           <Welcome onAsk={ask} onFiles={files} busy={send.isPending || upload.isPending} />
           {upload.isPending && <Loading compact label="Reading your file…" />}
-          <ErrorBanner error={send.error ?? upload.error} />
+          {sendProblem && <div role="alert" className={s.problem}><strong>{sendProblem.title}.</strong> {sendProblem.text}</div>}
+          <ErrorBanner error={upload.error} />
         </>
       )}
 
-      {c && !showWelcome && (
+      {showThread && (
       <div className={s.thread} aria-label="Your conversation with AI Sathi">
+        {loadProblem && (c
+          // a refresh failed: keep showing the conversation that was loaded
+          ? <div role="alert" className={s.problem}><span><strong>Couldn’t refresh your conversation.</strong> {loadProblem.text}</span>
+              <button type="button" className={cx(chat.btn, chat.secondary)} onClick={() => void conv.refetch()} disabled={conv.isFetching}>{conv.isFetching ? 'Trying…' : 'Try again'}</button></div>
+          : <ErrorState compact error={conv.error} title={loadProblem.title} text={loadProblem.text} onRetry={() => void conv.refetch()} />)}
         {moreEarlier && (
           <button type="button" className={cx(chat.btn, chat.secondary, s.earlier)} onClick={() => earlier.mutate()} disabled={earlier.isPending}>
             {earlier.isPending ? 'Loading earlier messages…' : 'Show earlier messages'}
@@ -240,7 +259,8 @@ export function ConversationPage() {
             </div>
           </>
         )}
-        <ErrorBanner error={send.error ?? act.error ?? regen.error ?? openCite.error ?? earlier.error ?? fileError} />
+        {sendProblem && <div role="alert" className={s.problem}><strong>{sendProblem.title}.</strong> {sendProblem.text}</div>}
+        {actionProblem && <div role="alert" className={s.problem}><strong>{actionProblem.title}.</strong> {actionProblem.text}</div>}
         {upload.isPending && <Loading compact label="Reading your file…" />}
         <div ref={bottom} />
       </div>

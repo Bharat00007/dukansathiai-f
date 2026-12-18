@@ -64,3 +64,8 @@
   .iconBtn { width: 40px; height: 40px; }
 }
 .earlier { align-self: center; }
+/* a failed request: a small notice inside the conversation (the chat and the message box stay usable) */
+.problem {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;
+  border-radius: 12px; border: 1px solid var(--red-light); background: var(--red-light); color: var(--text); font-size: 15px; line-height: 1.4;
+}
