@@ -16,7 +16,7 @@
   .panelOpen { transform: none; visibility: visible; transition: transform .22s ease-out; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(37, 50, 71, .45); }
   .listBtn {
-    display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 12px 16px 0; padding: 0 14px; border-radius: 12px;
+    display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 12px 16px; padding: 0 14px; border-radius: 12px;
     border: 1px solid var(--blue-border); background: var(--white); color: var(--blue-deep); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
   }
 }

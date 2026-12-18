@@ -1,12 +1,11 @@
 import { Fragment } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '@/components/ui/Icon';
-import { LANGUAGES, LOGO_SRC, PRODUCT_NAME } from '@/constants/brand';
+import { LOGO_SRC, PRODUCT_NAME } from '@/constants/brand';
 import { SIDEBAR_ITEMS, type NavItem } from '@/constants/navigation';
 import { ROUTES } from '@/constants/routes';
 import { erp } from '@/services/erpService';
 import { useAuthStore } from '@/stores/authStore';
-import { useUIStore } from '@/stores/uiStore';
 import { cx, initials } from '@/utils/format';
 import s from './Sidebar.module.css';
 
@@ -23,11 +22,6 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const business = useAuthStore((st) => st.business);
   const logout = useAuthStore((st) => st.logout);
   const aiActive = pathname.startsWith(ROUTES.aiSathi);
-  const { language, setLanguage } = useUIStore();
-  const pickLanguage = (code: typeof language) => {
-    setLanguage(code);
-    erp.updateMe({ language: code }).catch(() => undefined);
-  };
 
   return (
     <nav aria-label="Main menu" className={s.nav}>
@@ -74,15 +68,6 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             </Fragment>
           );
         })}
-      </div>
-
-      {/* on phones the top bar has no room for the language switch, so it lives here */}
-      <div role="group" aria-label="Language" className={s.lang}>
-        {LANGUAGES.map((l) => (
-          <button key={l.code} type="button" aria-pressed={language === l.code} className={cx(s.langBtn, language === l.code && s.langBtnOn)} onClick={() => pickLanguage(l.code)}>
-            {l.label}
-          </button>
-        ))}
       </div>
 
       <div className={s.footer}>

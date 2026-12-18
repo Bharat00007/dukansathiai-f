@@ -74,7 +74,7 @@ export function DashboardPage() {
           return (
             <div key={k.key} className={cx(s.kpi, tone && s[tone])}>
               <span className={s.kpiLabel}>{k.label}</span>
-              <span className={s.kpiValue}>{money(k.value)}</span>
+              <span className={cx(s.kpiValue, money(k.value).length > 9 && s.kpiLong)}>{money(k.value)}</span>
               <span className={cx(s.kpiNote, k.trend !== undefined && (k.trend >= 0 ? s.noteGreen : s.noteRed))}>{k.note}</span>
             </div>
           );

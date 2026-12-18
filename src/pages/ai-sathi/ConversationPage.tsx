@@ -167,7 +167,7 @@ export function ConversationPage() {
         <div className={s.headRight}>
           {status.data && !status.data.connected
             ? <Pill tone="wait">AI chat not connected</Pill>
-            : <Pill tone="ok"><span className={s.readyDot} />Ready · English, हिंदी, मराठी</Pill>}
+            : <Pill tone="ok"><span className={s.readyDot} />Ready</Pill>}
         </div>
         {docsOk && !showWelcome && (
           <div className={s.modes} role="radiogroup" aria-label="Answer from">

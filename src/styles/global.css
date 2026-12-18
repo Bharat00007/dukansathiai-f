@@ -13,6 +13,9 @@ a { color: var(--blue-deep); }
 a:hover { color: var(--blue-darker); }
 h1, h2, h3 { font-family: var(--font-head); margin: 0; }
 button, input, select, textarea { font: inherit; }
+/* a hint that doesn't fit ends in "…"; password boxes have their own show/hide button, so Edge's second one is hidden */
+input:placeholder-shown { text-overflow: ellipsis; }
+input::-ms-reveal { display: none; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
@@ -27,7 +30,9 @@ button, input, select, textarea { font: inherit; }
 
 /* ---- phones and touch (Android first) ---- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { -webkit-tap-highlight-color: rgba(43, 102, 184, .12); overflow-wrap: anywhere; }
+/* break-word, not "anywhere": "anywhere" lets a flex item shrink to one letter, which split short labels
+   ("+9/1", "As/k"). Very long words still break when they would not fit. */
+body { -webkit-tap-highlight-color: rgba(43, 102, 184, .12); overflow-wrap: break-word; }
 img, svg, video, canvas { max-width: 100%; }
 img { height: auto; }
 button, a, input, select, textarea, label { touch-action: manipulation; }

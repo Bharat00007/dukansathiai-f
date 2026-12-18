@@ -14,7 +14,6 @@
 .benefitIcon {
   width: 44px; height: 44px; border-radius: 12px; background: var(--white); display: flex; align-items: center; justify-content: center;
 }
-.foot { margin: 0; font-size: 16px; color: var(--text-soft); }
 
 .formSide { flex: 1 1 480px; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
 .card {
@@ -30,10 +29,11 @@
 }
 .phone { display: flex; align-items: center; height: 56px; border: 2px solid var(--border); border-radius: 14px; overflow: hidden; }
 .phone span {
-  padding: 0 14px; height: 100%; display: flex; align-items: center; background: var(--cream); font-weight: 700;
-  border-right: 2px solid var(--border);
+  /* fixed width, never squeezed or wrapped: "+91" stays on one line at every screen size */
+  flex: 0 0 62px; height: 100%; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  background: var(--cream); font-weight: 700; border-right: 2px solid var(--border);
 }
-.phone input { border: 0; outline: 0; flex-grow: 1; padding: 0 14px; font-size: 19px; color: var(--text); min-width: 0; font-weight: 400; }
+.phone input { border: 0; outline: 0; flex: 1 1 0; height: 100%; padding: 0 14px; font-size: 19px; color: var(--text); min-width: 0; font-weight: 400; }
 .link {
   min-height: 44px; border: 0; background: transparent; color: var(--blue-deep); font-size: 17px; font-weight: 600; cursor: pointer;
 }
@@ -80,10 +80,14 @@
 .stack16 { display: flex; flex-direction: column; gap: 16px; }
 
 .primary, .orange, .type, .link { transition: background-color .15s ease, border-color .15s ease, opacity .15s ease; }
-/* phones: the sign-in form comes first; the product pitch is shortened below it */
+/* phones and tablets (one column): the sign-in form comes first, the product pitch below it */
+@media (max-width: 899px) {
+  .page { flex-direction: column-reverse; flex-wrap: nowrap; justify-content: flex-end; min-height: 100dvh; }
+  .formSide { flex: 0 0 auto; }
+  .about { flex: 1 0 auto; justify-content: flex-start; }
+}
 @media (max-width: 599px) {
-  .page { flex-direction: column-reverse; flex-wrap: nowrap; min-height: 100dvh; }
-  .formSide { flex: 0 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 20px; align-items: flex-start; }
+  .formSide { padding: max(20px, env(safe-area-inset-top)) 16px 20px; align-items: flex-start; }
   .card { padding: 22px 18px; border-radius: 20px; gap: 16px; }
   .heading h2 { font-size: 25px; }
   .heading p { font-size: 16px; }
@@ -92,7 +96,7 @@
   .primary, .orange { min-height: 54px; font-size: 18px; }
   .otpBoxes { gap: 6px; }
   .otpBoxes input { width: 44px; height: 56px; font-size: 24px; }
-  .about { flex: 0 0 auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); gap: 20px; }
+  .about { padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); gap: 20px; }
   .brand img { width: 48px; height: 48px; }
   .brand span { font-size: 24px; }
   .pitch h1 { font-size: 28px; }

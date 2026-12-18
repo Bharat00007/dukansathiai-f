@@ -1,14 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal } from '@/components/ui/Modal';
-import { erp } from '@/services/erpService';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '@/components/ui/Icon';
-import { LANGUAGES } from '@/constants/brand';
 import { ROUTES } from '@/constants/routes';
 import { useAuthStore } from '@/stores/authStore';
-import { useUIStore } from '@/stores/uiStore';
-import { cx, initials } from '@/utils/format';
+import { initials } from '@/utils/format';
 import s from './TopBar.module.css';
 
 interface TopBarProps {
@@ -24,15 +21,8 @@ export function TopBar({ title, notifications = 0, onMenu, menuOpen = false }: T
   const navigate = useNavigate();
   const business = useAuthStore((st) => st.business);
   const user = useAuthStore((st) => st.user);
-  const { language, setLanguage } = useUIStore();
   const [question, setQuestion] = useState('');
   const [help, setHelp] = useState(false);
-
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
-  const pickLanguage = (code: typeof language) => {
-    setLanguage(code);
-    erp.updateMe({ language: code }).catch(() => undefined); // remembered for next login; AI Sathi replies in it
-  };
 
   const ask = (e: FormEvent) => {
     e.preventDefault();
@@ -59,14 +49,6 @@ export function TopBar({ title, notifications = 0, onMenu, menuOpen = false }: T
         <input id="askbar" type="search" enterKeyHint="send" autoComplete="off" placeholder="Ask AI Sathi or search…" value={question} onChange={(e) => setQuestion(e.target.value)} />
         <button type="submit" className={s.askBtn}>Ask</button>
       </form>
-
-      <div role="group" aria-label="Language" className={s.lang}>
-        {LANGUAGES.map((l) => (
-          <button key={l.code} type="button" aria-pressed={language === l.code} className={cx(s.langBtn, language === l.code && s.langBtnOn)} onClick={() => pickLanguage(l.code)}>
-            {l.label}
-          </button>
-        ))}
-      </div>
 
       <button type="button" aria-label={`Notifications, ${notifications} waiting for you`} className={s.iconBtn} onClick={() => navigate(ROUTES.aiSathi)}>
         <Icon name="bell" />

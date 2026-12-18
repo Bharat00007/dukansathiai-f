@@ -251,14 +251,13 @@ export function LoginPage() {
         <div className={s.brand}><img src={LOGO_SRC} alt="DukanSathi logo" /><span>DukanSathi AI</span></div>
         <div className={s.pitch}>
           <h1>Your shop's smart helper.</h1>
-          <p>Billing, stock, udhaar and GST — all in one simple app. <span lang="hi">आपकी दुकान का साथी।</span></p>
+          <p>Billing, stock, udhaar and GST — all in one simple app.</p>
           <div className={s.benefits}>
             <div className={s.benefit}><span className={s.benefitIcon} style={{ color: 'var(--blue-deep)' }}><Icon name="receiptShort" /></span>Make a bill in 10 seconds</div>
             <div className={s.benefit}><span className={s.benefitIcon} style={{ color: 'var(--orange-text)' }}><Icon name="box" /></span>Know what's running low</div>
             <div className={s.benefit}><span className={s.benefitIcon} style={{ color: 'var(--green)' }}><Icon name="rupee" /></span>Track every rupee of udhaar</div>
           </div>
         </div>
-        <p className={s.foot}>Works in English, हिंदी and मराठी</p>
       </section>
 
       <section className={s.formSide}>

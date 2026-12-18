@@ -38,6 +38,7 @@
 .out { color: var(--red); font-weight: 700; }
 .lines { display: flex; flex-direction: column; font-size: 18px; }
 .line { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-row); }
+.line > :last-child { text-align: right; }
 .lineSub { padding-left: 18px; font-size: 16px; color: var(--text-soft); }
 .lineTotal { font-weight: 700; font-size: 20px; border-bottom: 0; padding: 14px 16px; border-radius: 12px; margin-top: 8px; }
 .bars { display: flex; align-items: flex-end; gap: 14px; height: 220px; padding-top: 10px; }
@@ -51,12 +52,16 @@
 .shareHead { display: flex; justify-content: space-between; font-size: 16px; }
 .track { height: 12px; border-radius: 6px; background: var(--border-row); overflow: hidden; }
 .fill { height: 100%; border-radius: 6px; background: var(--blue); }
-.pill { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+.pill { display: inline-block; white-space: nowrap; padding: 3px 10px; border-radius: 8px; font-size: 14px; font-weight: 700; }
 .pGreen { background: var(--green-light); color: var(--green); } .pOrange { background: var(--orange-light); color: var(--orange-text); }
 .pRed { background: var(--red-light); color: var(--red); } .pBlue { background: var(--blue-light); color: var(--blue-deep); }
 .link { font-weight: 700; color: var(--blue-deep); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-align: left; }
 .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-row); }
 .dl:last-child { border-bottom: 0; }
+/* a switch stays to the right of its text at every width */
+label.dl { flex-wrap: nowrap; cursor: pointer; }
+label.dl .dlName { flex: 1 1 0; min-width: 0; }
+label.dl input { flex-shrink: 0; margin: 0; accent-color: var(--blue-deep); }
 .dlName { flex: 1 1 220px; }
 .dlName div:first-child { font-weight: 700; font-size: 17px; }
 .dlName div:last-child { font-size: 14px; color: var(--muted); }
@@ -70,14 +75,15 @@
   .btns { width: 100%; }
   .btns > .b { flex: 1 1 140px; min-height: 50px; padding: 0 14px; font-size: 17px; }
   .tabs { display: flex; width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
-  .tab { flex: 1 0 auto; white-space: nowrap; }
+  .tab { flex: 1 0 auto; padding: 0 12px; white-space: nowrap; }
+  .tabOn { scroll-initial-target: nearest; scroll-margin-inline: 8px; } /* the chosen tab starts in view when the strip scrolls */
   .cards { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
   .card { padding: 14px 16px; border-radius: 16px; }
   .value { font-size: 26px; }
   .panel { padding: 16px; border-radius: 16px; }
   .panel h2 { font-size: 20px; }
   .grow2, .grow1 { flex-basis: 100%; }
-  .bars { gap: 6px; height: 180px; }
+  .bars { gap: 6px; height: 214px; }
   .barVal { font-size: 11px; }
   .barLbl { font-size: 13px; }
   .lines { font-size: 17px; }
@@ -94,6 +100,7 @@
   .table td::before { content: attr(data-label); flex-shrink: 0; max-width: 45%; text-align: left; color: var(--muted); font-weight: 600; font-size: 15px; }
   .table td[data-label=""]::before, .table td:not([data-label])::before { content: none; }
   .table td:empty { display: none; }
+  .table td[colspan] { display: block; text-align: left; } /* a message across the table, not a value */
 }
 
 @media (pointer: coarse), (max-width: 1023px) {
@@ -107,4 +114,4 @@
 .usageTable { width: 100%; border-collapse: collapse; font-size: 14px; }
 .usageTable th { text-align: left; padding: 8px; background: var(--cream); color: var(--muted); font-weight: 600; white-space: nowrap; }
 .usageTable td { padding: 8px; border-top: 1px solid var(--border); vertical-align: top; }
-.usageTable small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.usageTable small { display: block; color: var(--muted); font-size: 12px; }

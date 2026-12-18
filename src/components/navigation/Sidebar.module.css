@@ -1,12 +1,16 @@
 .nav {
-  width: 100%; min-height: 100%; background: var(--white); border-right: 1px solid var(--border);
-  padding: 20px 14px; display: flex; flex-direction: column; gap: 16px; color: var(--text);
+  /* flex-start: the menu grows with its items. Stretched to the screen height, a long menu spilled out of its own
+     box and lost the space under Log out. */
+  width: 100%; min-height: 100%; align-self: flex-start; background: var(--white); border-right: 1px solid var(--border);
+  padding: 20px 14px 28px; display: flex; flex-direction: column; gap: 16px; color: var(--text);
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px; text-decoration: none; color: var(--text); }
 .brand img { width: 48px; height: 48px; border-radius: 12px; }
+.brand, .brandText { min-width: 0; }
+.brand img { flex-shrink: 0; }
 .brandText { display: flex; flex-direction: column; line-height: 1.1; }
 .brandName { font-family: var(--font-head); font-weight: 700; font-size: 22px; color: var(--blue-deep); }
-.brandSub { font-size: 14px; color: var(--muted); }
+.brandSub { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 .aiCard {
   display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; text-decoration: none;
@@ -42,33 +46,25 @@
   width: 40px; height: 40px; border-radius: 50%; background: var(--blue-light); color: var(--blue-deep);
   display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
 }
-.who { display: flex; flex-direction: column; flex-grow: 1; line-height: 1.2; }
-.whoName { font-weight: 600; font-size: 16px; }
+.who { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; line-height: 1.2; }
+.whoName { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .whoRole { font-size: 14px; color: var(--muted); }
 .logout {
-  width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
   color: var(--muted); background: none; border: 0; cursor: pointer;
 }
 
 .brandRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.closeMenu, .lang { display: none; }
+.closeMenu { display: none; }
 .closeMenu {
   width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border); background: var(--white);
   color: var(--text-soft); align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
 }
-.langBtn {
-  flex: 1; min-height: 44px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text);
-  font-weight: 600; font-size: 16px; cursor: pointer;
-}
-.langBtnOn { background: var(--blue-deep); color: var(--white); font-weight: 700; }
 .item, .subItem, .aiCard, .logout { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
 
 @media (max-width: 899px) {
-  .nav { min-height: 100%; height: auto; border-right: 0; padding: 14px 12px; gap: 12px; }
+  .nav { border-right: 0; padding: 14px 12px 28px; gap: 12px; }
   .closeMenu { display: flex; }
   .item { min-height: 48px; }
   .subItem { min-height: 44px; }
-}
-@media (max-width: 599px) {
-  .lang { display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--cream); border: 1px solid var(--border); }
 }

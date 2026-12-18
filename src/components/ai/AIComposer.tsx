@@ -29,8 +29,6 @@ const SpeechCtor = (): (new () => Recognition) | undefined => {
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 };
-const LANG: Record<string, string> = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' };
-const SPOKEN: { k: string; l: string }[] = [{ k: '', l: 'Auto' }, { k: 'en', l: 'English' }, { k: 'hi', l: 'हिंदी' }, { k: 'mr', l: 'मराठी' }];
 
 /* idle → recording → transcribing → idle (text in the box); "failed" keeps the recording so it can be tried again. */
 type Voice = 'idle' | 'starting' | 'recording' | 'transcribing' | 'failed';
@@ -50,9 +48,6 @@ const micProblem = (e: unknown) => {
   return 'Couldn’t start the microphone. Please try again.';
 };
 
-/** The UI language picks the spoken language only for Marathi: the server's auto-detect hears English and Hindi itself. */
-const defaultSpoken = () => (document.documentElement.lang === 'mr' ? 'mr' : '');
-
 export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a file here…', onSend, onFiles, busy = false, autoListen = false, autoPick = false, serverVoice = false, showChips = true, restore = null }: AIComposerProps) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
@@ -61,7 +56,6 @@ export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a 
   const [voice, setVoice] = useState<Voice>('idle');
   const [seconds, setSeconds] = useState(0);
   const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null);
-  const [spoken, setSpoken] = useState(defaultSpoken);
   const fileInput = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const rec = useRef<Recognition | null>(null);
@@ -88,7 +82,7 @@ export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a 
     const Ctor = SpeechCtor();
     if (!Ctor) { setVoiceNote('Voice typing isn’t available in this browser. Please type your message, or use your keyboard’s mic.'); return; }
     const r = new Ctor();
-    r.lang = LANG[spoken || document.documentElement.lang] ?? 'hi-IN';
+    r.lang = 'en-IN';
     r.interimResults = false;
     let heard = false, failed = false;
     r.onresult = (e) => {
@@ -116,7 +110,7 @@ export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a 
     setVoice('transcribing');
     setVoiceNote('');
     try {
-      const out = await aiApi.transcribe(await toWav16k(blob), spoken || undefined, ac.signal);
+      const out = await aiApi.transcribe(await toWav16k(blob), undefined, ac.signal);
       if (!alive.current || ac.signal.aborted) return;
       const said = out.text.trim();
       if (!said) { setVoice('failed'); setVoiceNote('I couldn’t hear any words. Speak a little louder and try again.'); return; }
@@ -242,12 +236,6 @@ export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a 
             <div className={s.voiceBox} role="group" aria-label="Your recording">
               <audio className={s.audio} src={clip.url} controls preload="metadata" />
               <div className={s.voiceRow}>
-                <label className={s.spoken}>
-                  <span className="sr-only">Language spoken</span>
-                  <select value={spoken} onChange={(e) => setSpoken(e.target.value)}>
-                    {SPOKEN.map((x) => <option key={x.k} value={x.k}>{x.l}</option>)}
-                  </select>
-                </label>
                 <button type="button" className={s.vBtn} onClick={discard}><Icon name="trash" size={16} />Discard</button>
                 <button type="button" className={s.vBtn} onClick={() => void startRecording()}><Icon name="mic" size={16} />Record again</button>
                 <button type="button" className={cx(s.vBtn, s.vMain)} onClick={() => void transcribe(clip.blob)}><Icon name="check" size={16} />Try again</button>
@@ -285,7 +273,7 @@ export function AIComposer({ placeholder = 'Tell AI Sathi what to do, or drop a 
             )}
             {voice === 'starting' && <span role="status" className={s.listening}>Opening the microphone…</span>}
             {voice === 'transcribing' && <span role="status" className={s.listening}>Turning your voice into text…</span>}
-            {listening && <span role="status" className={s.listening}>Listening… speak in Hindi, Marathi or English</span>}
+            {listening && <span role="status" className={s.listening}>Listening… speak now</span>}
             {!recording && voice !== 'transcribing' && voiceNote && <span role="status" className={s.listening}>{voiceNote}</span>}
             <button type="button" aria-label={recording ? 'Stop recording' : 'Speak to AI Sathi'} aria-pressed={recording}
               className={cx(s.mic, recording && s.micOn)} onClick={micClick} disabled={voice === 'starting' || voice === 'transcribing'}>

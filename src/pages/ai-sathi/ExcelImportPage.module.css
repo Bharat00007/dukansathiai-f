@@ -129,7 +129,7 @@
   .priceInput { height: 44px; width: 110px; font-size: 16px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat b { font-size: 24px; }
-  .actions > * { flex: 1 1 140px; }
+  .actions > * { flex: 1 1 auto; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .tab { flex-shrink: 0; }
 }

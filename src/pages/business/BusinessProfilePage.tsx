@@ -15,7 +15,7 @@ import s from '../common/Screen.module.css';
 
 const TYPES: Record<string, string> = { kirana_grocery: 'Kirana / Grocery', general_store: 'General Store', wholesale: 'Wholesale', medical_other: 'Medical / Other' };
 const TOGGLES: [keyof BusinessSettings, string, string][] = [
-  ['aiVoice', 'Voice input', 'Speak to AI Sathi in Hindi, Marathi or English'],
+  ['aiVoice', 'Voice input', 'Speak to AI Sathi instead of typing'],
   ['aiReadFiles', 'Read Excel, PDF and photos', 'Let AI Sathi read files you upload'],
   ['aiDailyInsights', 'Daily tips', 'Low stock, udhaar and sales tips on the dashboard'],
   ['whatsappSummary', 'WhatsApp summary', 'Show a “Send on WhatsApp” summary after each bill'],
@@ -73,14 +73,6 @@ export function BusinessProfilePage() {
                 <input type="checkbox" style={{ width: 26, height: 26 }} checked={Boolean(x.settings[k])} disabled={saveSettings.isPending} onChange={(e) => saveSettings.mutate({ [k]: e.target.checked })} />
               </label>
             ))}
-            <div className={form.field}>AI Sathi replies in
-              <div className={form.chips}>
-                {([['en', 'English'], ['hi', 'हिंदी'], ['mr', 'मराठी']] as const).map(([k, l]) => (
-                  <button key={k} type="button" className={cx(form.chip, x.settings.aiReplyLanguage === k && form.chipOn)} onClick={() => saveSettings.mutate({ aiReplyLanguage: k })}>{l}</button>
-                ))}
-              </div>
-              <span className={form.hint}>You can still type or speak in any of these</span>
-            </div>
           </section>
           <BillSettings b={x} onSave={(v) => saveSettings.mutate(v)} saving={saveSettings.isPending} />
         </div>
@@ -204,7 +196,7 @@ function EditDialog({ b, onClose }: { b: Business; onClose: () => void }) {
         </div>
         <div className={form.row}>
           <label className={form.field}>State<input className={form.input} maxLength={80} value={v.state} onChange={set('state')} {...fe.field('state')} />{fe.msg('state')}</label>
-          <label className={form.field}>GSTIN (leave empty if not registered)<input className={form.input} maxLength={15} autoCapitalize="characters" spellCheck={false} value={v.gstin} onChange={set('gstin')} {...fe.field('gstin')} />{fe.msg('gstin')}</label>
+          <label className={form.field}>GSTIN (if registered)<input className={form.input} maxLength={15} autoCapitalize="characters" spellCheck={false} value={v.gstin} onChange={set('gstin')} {...fe.field('gstin')} />{fe.msg('gstin')}</label>
         </div>
         <label className={form.field}>Financial year starts in<select className={form.input} value={v.fy} onChange={set('fy')}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label>
         <ErrorBanner error={save.error} />

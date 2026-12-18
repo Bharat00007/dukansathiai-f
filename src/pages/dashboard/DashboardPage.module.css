@@ -148,7 +148,8 @@
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi { padding: 14px; border-radius: 16px; }
   .kpiLabel { font-size: 14px; }
-  .kpiValue { font-size: 24px; overflow-wrap: anywhere; }
+  .kpiValue { font-size: 24px; white-space: nowrap; }
+  .kpiLong { font-size: clamp(16px, 5.2vw, 24px); } /* ₹12,34,567.89 stays on one line in a half-width card */
   .kpiNote { font-size: 13px; }
   .insights, .sales, .work { padding: 16px; border-radius: 18px; flex-basis: 100%; }
   .sectionHead { flex-wrap: wrap; }

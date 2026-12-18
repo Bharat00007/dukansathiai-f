@@ -56,7 +56,6 @@
 }
 .vBtn:disabled { opacity: .6; cursor: wait; }
 .vMain { background: var(--blue-deep); color: var(--white); border-color: var(--blue-deep); margin-left: auto; }
-.spoken select { min-height: 44px; border-radius: 12px; border: 1px solid var(--blue-border); background: var(--white); padding: 0 8px; font-size: 15px; color: var(--text); }
 .recDot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--red); margin-right: 6px; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 .mic:disabled { opacity: .45; cursor: default; }
@@ -64,6 +63,4 @@
   .voiceRow { gap: 6px; }
   .vBtn { flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 14px; }
   .vMain { flex: 1 1 100%; margin-left: 0; }
-  .spoken { flex: 1 1 100%; }
-  .spoken select { width: 100%; }
 }

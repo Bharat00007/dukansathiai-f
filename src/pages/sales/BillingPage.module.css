@@ -31,7 +31,7 @@
 .cartHead h2 { margin: 0; font-size: 24px; }
 .clear { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--red); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .cust { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--blue-light); color: var(--blue-deep); }
-.custText { flex-grow: 1; line-height: 1.2; color: var(--text); }
+.custText { flex: 1 1 0; min-width: 0; line-height: 1.2; color: var(--text); }
 .custText div:first-child { font-size: 14px; color: var(--muted); }
 .custText div:last-child { font-weight: 700; font-size: 17px; }
 .change { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--blue-border); background: var(--white); color: var(--blue-deep); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
@@ -74,8 +74,18 @@
 .tileBtn, .cat, .pay, .stepper button, .change, .clear, .complete { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease; }
 .tileBtn:not(:disabled):active { transform: scale(.98); }
 
+/* laptops: products and bill side by side. Narrower than that the bill goes below, at full width. */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .pick { flex: 1 1 0; }
+  .cart { flex: 0 0 330px; padding: 18px; }
+  .line { flex-wrap: wrap; }
+  .lineText { flex-basis: 100%; }
+  .stepper { margin-right: auto; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .complete { font-size: 18px; }
+}
+@media (max-width: 1023px) { .cart { max-width: none; flex-basis: 100%; } }
 @media (max-width: 899px) {
-  .cart { max-width: none; flex-basis: 100%; }
   .jump {
     position: sticky; bottom: 0; z-index: 30; order: 3; width: calc(100% + 56px); margin: 0 -28px -24px;
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -109,3 +119,4 @@
   .complete { min-height: 58px; font-size: 18px; }
   .disc input { width: 110px; }
 }
+@media (max-width: 359px) { .complete { font-size: 16px; gap: 6px; padding: 0 8px; } }
